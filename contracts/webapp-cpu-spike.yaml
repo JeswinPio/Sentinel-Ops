@@ -1,0 +1,36 @@
+playbook_id: webapp-cpu-spike
+version: 1
+title: Web app CPU saturation
+applies_to:
+  metric: cpu_used_percent
+  instance: lab-webapp
+preconditions:
+- promql: cpu_used_percent{instance="lab-webapp"}
+  op: '>='
+  value: 85
+allowed_actions:
+- tool: scale_replicas
+  args:
+    service:
+    - lab-webapp
+    replicas:
+      min: 2
+      max: 4
+  risk: LOW
+  reversible: true
+postconditions:
+- promql: cpu_used_percent{instance="lab-webapp"}
+  op: <
+  value: 75
+  within_seconds: 120
+rollback:
+- tool: restore_snapshot
+  args:
+    container: lab-webapp
+on_postcondition_fail:
+- rollback
+- escalate
+signature:
+  alg: ed25519
+  key_id: reviewer-1
+  value: 8/IaiQNhs3YTo8NQAU26NUp+G2BY3De8dGNqYCyZQWJtySvGYfa/IXIoEO/VgQWZfEsk98efh19YvKtmlD9gDQ==

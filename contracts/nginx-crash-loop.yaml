@@ -1,0 +1,35 @@
+playbook_id: nginx-crash-loop
+version: 1
+title: Nginx crash loop after bad config
+applies_to:
+  metric: up
+  instance: lab-nginx
+preconditions:
+- promql: up{instance="lab-nginx"}
+  op: ==
+  value: 0
+allowed_actions:
+- tool: restore_config
+  args:
+    container:
+    - lab-nginx
+    version:
+    - last_known_good
+  risk: MEDIUM
+  reversible: true
+postconditions:
+- promql: up{instance="lab-nginx"}
+  op: ==
+  value: 1
+  within_seconds: 60
+rollback:
+- tool: restore_snapshot
+  args:
+    container: lab-nginx
+on_postcondition_fail:
+- rollback
+- escalate
+signature:
+  alg: ed25519
+  key_id: reviewer-1
+  value: 69rnKQNOFjOo02i8IqmoOnJ106jIuZ0hFv8Q36wLXlK4ONA4rLznE4KGoheNuch0MCLK6nlHr6ODeAWoiz0bCQ==

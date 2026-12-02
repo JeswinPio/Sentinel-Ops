@@ -1,0 +1,33 @@
+playbook_id: webapp-memory-leak
+version: 1
+title: Web app memory leak
+applies_to:
+  metric: memory_used_percent
+  instance: lab-webapp
+preconditions:
+- promql: memory_used_percent{instance="lab-webapp"}
+  op: '>='
+  value: 85
+allowed_actions:
+- tool: restart_container
+  args:
+    container:
+    - lab-webapp
+  risk: HIGH
+  reversible: true
+postconditions:
+- promql: memory_used_percent{instance="lab-webapp"}
+  op: <
+  value: 70
+  within_seconds: 120
+rollback:
+- tool: restore_snapshot
+  args:
+    container: lab-webapp
+on_postcondition_fail:
+- rollback
+- escalate
+signature:
+  alg: ed25519
+  key_id: reviewer-1
+  value: z8FsALWYZUFyiiyXfkBszg1nbBXNnyLCEn3qODNrAQjZlT6xVEcNaMtnqxi8aC1bf5kO7dn/76xZqJwL/7MiAA==

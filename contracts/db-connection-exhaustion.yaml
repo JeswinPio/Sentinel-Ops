@@ -1,0 +1,36 @@
+playbook_id: db-connection-exhaustion
+version: 1
+title: Database connection pool exhausted
+applies_to:
+  metric: db_connections_percent
+  instance: lab-postgres
+preconditions:
+- promql: db_connections_percent{instance="lab-postgres"}
+  op: '>='
+  value: 90
+allowed_actions:
+- tool: terminate_idle_connections
+  args:
+    database:
+    - sentinel_lab
+    idle_seconds:
+      min: 60
+      max: 3600
+  risk: LOW
+  reversible: true
+postconditions:
+- promql: db_connections_percent{instance="lab-postgres"}
+  op: <
+  value: 80
+  within_seconds: 60
+rollback:
+- tool: restore_snapshot
+  args:
+    container: lab-postgres
+on_postcondition_fail:
+- rollback
+- escalate
+signature:
+  alg: ed25519
+  key_id: reviewer-1
+  value: qbVXVOZiPrAeAsbFcvlz7egjeutxLto2fNUolNXwkwLCIS1amY7LEPfeR39Fpji1yG9yO/0YyHLkawuJFvqFBA==
