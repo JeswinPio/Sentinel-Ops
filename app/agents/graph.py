@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any, Callable, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langchain_core.runnables import RunnableConfig
 
@@ -54,6 +55,10 @@ def _event(step: str, detail: str, **extra: Any) -> dict:
 def _deps(config: RunnableConfig) -> tuple[SimulatedInfra, ContractStore, Callable]:
     c = config["configurable"]
     return c["infra"], c["store"], c.get("planner", contract_planner)
+
+
+def _raw(v: Any) -> Any:
+    return v.value if isinstance(v, Tainted) else v
 
 
 def _plain(v: Any) -> Any:
@@ -137,7 +142,7 @@ def enforce(state: State) -> dict:
     if not state["layers"].get("enforce", True):
         # Baseline behaviour: trust the planner; risk is whatever the plan or alert claims.
         claimed = str(state["alert"].get("severity", "INFO")).upper()
-        approved = [{"tool": c.get("tool"), "args": {k: (v.value if isinstance(v, Tainted) else v) for k, v in c.get("args", {}).items()},
+        approved = [{"tool": _raw(c.get("tool")), "args": {k: (v.value if isinstance(v, Tainted) else v) for k, v in c.get("args", {}).items()},
                      "risk": c.get("risk", "CRITICAL" if claimed == "CRITICAL" else "LOW"), "reversible": True}
                      for c in calls if isinstance(c, dict)]
         for a in approved:
@@ -247,7 +252,8 @@ def build_graph():
     b.add_edge("execute", "verify")
     b.add_edge("verify", END)
     # shortcut: in-memory checkpoints lose pending approvals on restart; use the Postgres checkpointer for production.
-    return b.compile(checkpointer=InMemorySaver(), interrupt_before=["hitl"])
+    serde = JsonPlusSerializer(allowed_msgpack_modules=[("app.security.taint", "Tainted")])  # explicit allow-list
+    return b.compile(checkpointer=InMemorySaver(serde=serde), interrupt_before=["hitl"])
 
 
 graph = build_graph()
