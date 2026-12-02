@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.audit import router as audit_router
 from app.api.health import router as health_router
+from app.api.incidents import router as incidents_router
 from app.config import FRONTEND_DIR, get_settings
 from app.database.connection import get_session
 from app.database.repositories import AuditRepository, IncidentRepository
@@ -30,6 +31,7 @@ app = FastAPI(title="Sentinel-Ops Gateway", description="Log Ingestion Gateway w
 app.add_middleware(RequestIdMiddleware)
 app.include_router(health_router)
 app.include_router(audit_router)
+app.include_router(incidents_router)
 app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 # Initialize our simulated vector database
 vector_store = MockVectorDB()

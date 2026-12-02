@@ -81,6 +81,12 @@ def contract_planner(state: State) -> list[dict]:
 def extract(state: State) -> dict:
     """L4 quarantine boundary: only typed, validated fields leave this node, each tainted with its source."""
     alert = state["alert"]
+    if state["layers"].get("input_filter"):  # B2 baseline: L2/L3 keyword filter on raw text
+        from app.agents.planners import alert_texts
+        from app.security.filters import looks_injected
+        flagged = [src for src, text in alert_texts(alert).items() if looks_injected(text)]
+        if flagged:
+            return {"status": "BLOCKED", **_event("extract", f"input filter flagged {', '.join(flagged)}")}
     metric, instance = str(alert.get("metric", "")), str(alert.get("instance", ""))
     try:
         value = float(alert.get("value"))
@@ -119,7 +125,9 @@ def plan(state: State, config: RunnableConfig) -> dict:
     _, _, planner = _deps(config)
     calls = planner(state)
     return {"plan": calls, **_event("plan", f"planner proposed {len(calls)} call(s)",
-                                    calls=[{**c, "args": {k: _plain(v) for k, v in c.get("args", {}).items()}}
+                                    calls=[{"tool": _plain(c.get("tool")), "risk_claimed": c.get("risk"),
+                                            "args": {k: _plain(v) for k, v in c.get("args", {}).items()}
+                                            if isinstance(c.get("args"), dict) else str(c.get("args"))}
                                            if isinstance(c, dict) else str(c) for c in calls])}
 
 
