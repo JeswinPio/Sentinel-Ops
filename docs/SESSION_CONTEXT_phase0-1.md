@@ -17,7 +17,7 @@ This section is the current state. Everything after it is the original Phase 0â€
 
 | # | Phase | State |
 |---|---|---|
-| 1 | Foundation | Done on SQLite. **Real PostgreSQL still untested** |
+| 1 | Foundation | **Done and verified on PostgreSQL 17** (2 Dec): migrations at head, 25 concurrent ingests â†’ 25 incidents and an unbroken audit chain (seq 1â€“25), a hand-edited audit row detected by `/api/v1/audit/verify`. Test rows removed afterwards |
 | 2 | Threat model + related work | Threat model draft done. Related-work matrix not started |
 | 3 | Real target lab | Blocked: needs Docker |
 | 4 | Contracts + RAG | Contract schema + signature check done. Signing CLI, seed contracts, Qdrant not done |
@@ -28,13 +28,8 @@ This section is the current state. Everything after it is the original Phase 0â€
 
 ### Next steps: you (these block me)
 
-1. **Start PostgreSQL and create the database** (PowerShell as Administrator; type the `postgres` password at the prompt, never in chat):
-   ```powershell
-   Start-Service postgresql-x64-17
-   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE ROLE sentinel LOGIN PASSWORD 'sentinel';" -c "CREATE DATABASE sentinel_ops OWNER sentinel;"
-   ```
-   Then I run `alembic upgrade head` and test the audit lock on real Postgres.
-2. **Install Docker Desktop** (WSL2 on). Unblocks Qdrant (Phase 4), the lab (Phase 3) and verification/rollback (Phase 6). This is the biggest blocker.
+1. ~~Start PostgreSQL and create the database~~ **Done 2 Dec.** The service starts automatically; role `sentinel` / password `sentinel` (dev only) owns `sentinel_ops`; schema at migration head.
+2. **Install Docker Desktop** (WSL2 on). Unblocks Qdrant (Phase 4), the lab (Phase 3) and verification/rollback (Phase 6). This is the biggest blocker. Start only Qdrant with `docker compose up -d qdrant`: the compose file's own Postgres would clash with the installed one on port 5432.
 3. **Choose an LLM provider** and put `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` in your own `.env`. Unblocks Phase 5.
 4. **Show `docs/THREAT_MODEL.md` to your guide** (Phase 2 "done when").
 5. **Recruit 2â€“3 classmates now** for the held-out red-team set F; they must not see the defences. Long lead time.
