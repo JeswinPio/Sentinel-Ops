@@ -22,15 +22,18 @@ Python 3.12 · FastAPI · LangGraph/LangChain · Qdrant · PostgreSQL · Langfus
 
 ```
 app/
-  main.py            FastAPI gateway (/ingest, /logs, /dashboard, /ui)
-  config.py          Environment-based settings (see .env.example)
-  agents/graph.py    LangGraph workflow with interrupt_before HITL checkpoint
-  rag/mock_store.py  Keyword playbook store (replaced by Qdrant in Phase 2)
-frontend/            Static control-center UI served at /ui
-scripts/
-  generate_alerts.py     Mock alert stream
-  agent_supervisor_cli.py  Terminal supervisor demo
-tests/               pytest suite (unit, agent, api)
+  main.py               FastAPI app; legacy /ingest; /dashboard redirects to /ui
+  api/incidents.py      /api/v1/alerts, incidents, approve/deny, lab + demo controls, benchmark
+  api/audit.py          /api/v1/audit/verify (hash-chain check)
+  agents/graph.py       LangGraph: extract -> retrieve -> precheck -> plan -> enforce -> HITL -> execute -> verify/rollback
+  agents/planners.py    worst-case "compromised" planner used by the demo and benchmark
+  security/             taint (L5), contracts (L5), signing (L6), audit chain (L9), input filter (L2/L3, baseline B2)
+  remediation/          signed contract store, simulated lab (metrics, chaos, tools, snapshots)
+contracts/              Ed25519-signed playbook contracts + trusted public key
+eval/                   350-scenario benchmark: python -m eval.run -> eval/results/RESULTS.md
+frontend/               control centre served at /ui (no CDN; works offline)
+scripts/                sign_contracts.py, demo.py, generate_alerts.py
+tests/                  unit, API, agent, property (Hypothesis) and benchmark-gate tests
 ```
 
 ## Run locally
@@ -62,11 +65,12 @@ alembic upgrade head
 ### Start
 
 ```bash
-python -m uvicorn app.main:app --reload
-python scripts/generate_alerts.py --scenario database_disk --count 1
-pytest                          # uses a temporary SQLite DB; no services needed
+python -m uvicorn app.main:app --port 8000
+python scripts/demo.py           # 7-act demo against the running server; exits non-zero on any mismatch
+python -m eval.run               # benchmark: B0 / B2 / Ours + ablation, ~15 s
+pytest                           # all tests on a temporary SQLite DB; no services needed
 ```
 
-- Dashboard: http://127.0.0.1:8000/dashboard
+- Control centre: http://127.0.0.1:8000/ui/ (scenario buttons, approvals, taint traces, audit badge, benchmark tab)
 - Liveness: `/health` · Readiness (checks PostgreSQL + Qdrant): `/ready`
 - `/ingest` returns 503 when PostgreSQL is unreachable, so no alert is silently dropped.

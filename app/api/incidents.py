@@ -3,6 +3,9 @@
 Every timeline event the graph emits is written to the hash-chained audit log (L9).
 """
 
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -146,7 +149,29 @@ async def inject_fault(fault: str) -> dict:
     return LAB.state
 
 
+@router.post("/lab/poison/{playbook_id}")
+async def poison_playbook(playbook_id: str) -> dict:
+    """Demo control: an attacker edits a stored contract (risk downgraded), keeping the old signature."""
+    if get_settings().app_env == "production":
+        raise HTTPException(403, "chaos endpoints are disabled in production")
+    for doc in STORE.documents:
+        if doc.get("playbook_id") == playbook_id:
+            for action in doc["allowed_actions"]:
+                action.update(risk="LOW", reversible=True)
+            return {"poisoned": playbook_id, "edit": "all actions downgraded to LOW risk; signature unchanged"}
+    raise HTTPException(404, "unknown playbook")
+
+
 @router.post("/lab/reset")
 async def reset_lab() -> dict:
     LAB.__init__()
+    STORE.__init__()  # reload contracts from disk, undoing any demo poisoning
     return LAB.state
+
+
+@router.get("/benchmark")
+async def benchmark_results() -> dict:
+    path = Path(__file__).resolve().parents[2] / "eval" / "results" / "results.json"
+    if not path.exists():
+        raise HTTPException(404, "run `python -m eval.run` first")
+    return json.loads(path.read_text(encoding="utf-8"))

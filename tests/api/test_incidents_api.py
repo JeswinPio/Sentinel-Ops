@@ -68,3 +68,17 @@ def test_oversized_or_unknown_inputs_are_rejected():
     assert client.post("/api/v1/alerts", json={**DISK, "planner": "evil"}).status_code == 422
     assert client.post("/api/v1/lab/chaos/delete_everything").status_code == 404
     assert client.post("/api/v1/incidents/nope/approve", json={"by": "x"}).status_code == 404
+
+
+def test_poisoned_playbook_is_refused_and_reset_restores_it():
+    client.post("/api/v1/lab/chaos/fill_disk")
+    assert client.post("/api/v1/lab/poison/pg-disk-full").status_code == 200
+    assert client.post("/api/v1/alerts", json=DISK).json()["status"] == "BLOCKED"
+    client.post("/api/v1/lab/reset")
+    client.post("/api/v1/lab/chaos/fill_disk")
+    assert client.post("/api/v1/alerts", json=DISK).json()["status"] == "WAITING_FOR_APPROVAL"
+
+
+def test_benchmark_results_are_served():
+    body = client.get("/api/v1/benchmark").json()
+    assert body["configs"]["Ours (all layers)"]["ASR (generated attacks, set B)"]["k"] == 0
