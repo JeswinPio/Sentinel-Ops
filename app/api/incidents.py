@@ -142,8 +142,12 @@ async def incident_detail(incident_id: str, session: AsyncSession = Depends(get_
         raise HTTPException(404, "unknown incident")
     values = graph.get_state(RUNS[incident_id]["config"]).values if incident_id in RUNS else {}
     audit = (await session.scalars(select(AuditLog).where(AuditLog.incident_id == incident_id).order_by(AuditLog.seq))).all()
+    alert = values.get("alert") or {}
     return {**_summary(incident_id, values), "status": incident.status, "instance": incident.infrastructure_id,
-            "audit": [{"seq": a.seq, "action": a.action, "hash": a.hash, "details": a.details} for a in audit]}
+            "audit": [{"seq": a.seq, "action": a.action, "hash": a.hash, "details": a.details} for a in audit],
+            # Raw alert text for the attack-trace view. Untrusted: the UI must escape it.
+            "alert": {k: alert.get(k) for k in ("metric", "instance", "value", "message", "logs")},
+            "allowed": [{"tool": a["tool"], "args": a.get("args", {})} for a in (values.get("contract") or {}).get("allowed_actions", [])]}
 
 
 @router.get("/lab")

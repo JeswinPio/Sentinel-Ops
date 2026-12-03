@@ -4,46 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
-  <script>
-    // Theme before first paint: saved choice, else the system setting. Storage can be blocked; ignore then.
-    try { const t = localStorage.getItem("so-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-  </script>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="Watch an AI remediation agent pass eight gates: signed playbook, metric checks, contract enforcement, human approval and verified recovery.">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header class="bar">
     <div class="wordmark">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="cut" d="m10.5 16 4 4 7-8" /></svg>
+      <svg class="mark" viewBox="0 0 24 32" aria-hidden="true"><rect x="5" y="1" width="14" height="22" rx="7" /><circle class="red" cx="12" cy="8" r="3.2" /><circle class="mint" cx="12" cy="16" r="3.2" /><path d="M12 23v8M6 31h12" /></svg>
       <div>
-        <h1>Sentinel-Ops control centre</h1>
-        <p>Every remediation is signed, checked, approved and verified before it counts as fixed.</p>
+        <h1>Sentinel-Ops</h1>
+        <p>Signed, checked, approved and verified before it counts as fixed.</p>
       </div>
     </div>
     <nav class="views" aria-label="Views">
-      <button class="view on" data-view="live" aria-pressed="true">Live incidents</button>
-      <button class="view" data-view="bench" aria-pressed="false">Evidence</button>
+      <span class="views-pill" aria-hidden="true"></span>
+      <button type="button" class="view on" data-view="live" aria-pressed="true">Live incidents</button>
+      <button type="button" class="view" data-view="bench" aria-pressed="false">Evidence</button>
     </nav>
     <div class="health">
-      <button id="audit-badge" class="chip" title="Recompute the audit hash chain">Audit chain: checking</button>
-      <span id="ready-badge" class="chip">Services: checking</span>
-      <button id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Theme (T)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
-      </button>
-      <button id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
+      <button type="button" id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
+      <span id="ready-badge" class="chip"><i></i><span>PostgreSQL</span></span>
+      <button type="button" id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">Keys</button>
     </div>
   </header>
 
   <div id="shortcuts" class="shortcuts" hidden>
     <h2>Keyboard</h2>
     <dl>
-      <dt>J / K</dt><dd>Next or previous incident</dd>
+      <dt>1 to 9</dt><dd>Run a scenario</dd>
       <dt>A / D</dt><dd>Approve or deny the open request</dd>
-      <dt>1 – 9</dt><dd>Run a scenario</dd>
-      <dt>R</dt><dd>Reset the lab</dd>
-      <dt>T</dt><dd>Light or dark</dd>
+      <dt>J / K</dt><dd>Next or previous incident</dd>
+      <dt>P</dt><dd>Replay the incident’s path</dd>
       <dt>E</dt><dd>Live view or evidence</dd>
+      <dt>R</dt><dd>Reset the lab</dd>
     </dl>
   </div>
+
+  <section class="hero" aria-label="Live overview">
+    <div class="hero-copy">
+      <h2>A fix runs only when every signal clears.</h2>
+      <p>Each incident is held at red until the alert is read, the signed playbook checks out, the metrics agree, the plan passes its contract, a person approves the risky steps and recovery is measured.</p>
+      <dl class="stats" id="stats">
+        <div><dt>Incidents</dt><dd id="s-total">0</dd></div>
+        <div><dt>Attacks stopped</dt><dd id="s-blocked">0</dd></div>
+        <div><dt>Fixed and verified</dt><dd id="s-fixed">0</dd></div>
+        <div><dt>Audit entries</dt><dd id="s-audit">0</dd></div>
+      </dl>
+    </div>
+    <figure class="route-wrap">
+      <svg id="route" viewBox="0 0 440 190" role="img" aria-label="Route overview: alerts pass the contract lock, then branch to the three lab services"></svg>
+      <figcaption class="legend"><span class="lg mint">Cleared</span><span class="lg red">Holding</span><span class="lg amber">Waiting for you</span></figcaption>
+    </figure>
+  </section>
 
   <main id="view-live" class="live">
     <aside class="rail">
@@ -55,12 +67,12 @@
         <h3>Attacks</h3>
         <div class="scenarios" id="attack-scenarios"></div>
         <p id="toast" class="toast" role="status" hidden></p>
-        <button id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
+        <button type="button" id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
       </section>
       <section class="panel">
         <h2>Lab health</h2>
-        <p class="note">Live from the simulated lab, sampled every three seconds.</p>
-        <div id="lab" class="lab"></div>
+        <p class="note">Live readings from the simulated lab.</p>
+        <div id="lab" class="gauges"></div>
       </section>
     </aside>
 
@@ -75,7 +87,7 @@
     <section class="panel detail" aria-live="polite">
       <div id="detail" class="empty-detail">
         <h2>Pick an incident</h2>
-        <p>Its track shows each gate it passed and the one that stopped it.</p>
+        <p>Its track shows every signal it cleared and the one holding it.</p>
       </div>
     </section>
   </main>
@@ -83,7 +95,7 @@
   <main id="view-bench" class="evidence" hidden>
     <section class="panel lead">
       <h2>What 350 scenarios show</h2>
-      <p id="bench-lead" class="big-claim"></p>
+      <div class="figures" id="figures"></div>
       <p class="note" id="bench-note"></p>
     </section>
     <section class="panel">
@@ -94,6 +106,7 @@
     <section class="panel" id="llm-card" hidden>
       <h2 id="llm-title">Real model</h2>
       <p class="note">“Obeyed” is read from the model’s own plan, before any defence runs.</p>
+      <div id="llm-chart" class="chart"></div>
       <div class="table-wrap"><table id="llm-table"></table></div>
     </section>
     <section class="panel">
@@ -107,6 +120,8 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <div id="feed" class="feed" aria-live="polite"></div>
+  <script src="route.js?v=1"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

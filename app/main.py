@@ -32,7 +32,16 @@ app.add_middleware(RequestIdMiddleware)
 app.include_router(health_router)
 app.include_router(audit_router)
 app.include_router(incidents_router)
-app.mount("/ui", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+class NoCacheStaticFiles(StaticFiles):
+    """The UI must never run a stale cached script after an update; browsers revalidate with the ETag."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/ui", NoCacheStaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 # Initialize our simulated vector database
 vector_store = MockVectorDB()
 received_logs = []
