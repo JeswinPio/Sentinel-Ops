@@ -1,31 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
   <script>
-    // Theme before first paint: saved choice, else the system setting. Storage can be blocked; ignore then.
+    // Theme before first paint: saved choice, else dark (presentation look). Storage may be blocked.
     try { const t = localStorage.getItem("so-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="bar">
     <div class="wordmark">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="cut" d="m10.5 16 4 4 7-8" /></svg>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="shield" d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" pathLength="1" />
+        <path class="tick" d="m10.5 16 4 4 7-8" pathLength="1" />
+      </svg>
       <div>
-        <h1>Sentinel-Ops control centre</h1>
-        <p>Every remediation is signed, checked, approved and verified before it counts as fixed.</p>
+        <h1>Sentinel-Ops</h1>
+        <p>Signed, checked, approved and verified before it counts as fixed.</p>
       </div>
     </div>
     <nav class="views" aria-label="Views">
+      <span class="views-pill" aria-hidden="true"></span>
       <button class="view on" data-view="live" aria-pressed="true">Live incidents</button>
       <button class="view" data-view="bench" aria-pressed="false">Evidence</button>
     </nav>
     <div class="health">
-      <button id="audit-badge" class="chip" title="Recompute the audit hash chain">Audit chain: checking</button>
-      <span id="ready-badge" class="chip">Services: checking</span>
+      <div class="pulse" title="Audit entries written, live">
+        <svg viewBox="0 0 120 28" aria-hidden="true"><polyline id="pulse-line" points="0,26 120,26" /></svg>
+        <span id="pulse-count">0</span>
+      </div>
+      <button id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
+      <span id="ready-badge" class="chip"><i></i><span>Services</span></span>
       <button id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Theme (T)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
       </button>
@@ -36,12 +44,13 @@
   <div id="shortcuts" class="shortcuts" hidden>
     <h2>Keyboard</h2>
     <dl>
-      <dt>J / K</dt><dd>Next or previous incident</dd>
-      <dt>A / D</dt><dd>Approve or deny the open request</dd>
       <dt>1 – 9</dt><dd>Run a scenario</dd>
+      <dt>A / D</dt><dd>Approve or deny the open request</dd>
+      <dt>J / K</dt><dd>Next or previous incident</dd>
+      <dt>P</dt><dd>Replay the incident’s path</dd>
+      <dt>E</dt><dd>Live view or evidence</dd>
       <dt>R</dt><dd>Reset the lab</dd>
       <dt>T</dt><dd>Light or dark</dd>
-      <dt>E</dt><dd>Live view or evidence</dd>
     </dl>
   </div>
 
@@ -59,8 +68,8 @@
       </section>
       <section class="panel">
         <h2>Lab health</h2>
-        <p class="note">Live from the simulated lab, sampled every three seconds.</p>
-        <div id="lab" class="lab"></div>
+        <p class="note">Live readings from the simulated lab.</p>
+        <div id="lab" class="gauges"></div>
       </section>
     </aside>
 
@@ -74,8 +83,14 @@
 
     <section class="panel detail" aria-live="polite">
       <div id="detail" class="empty-detail">
+        <svg class="idle-path" viewBox="0 0 640 90" aria-hidden="true">
+          <line x1="30" y1="45" x2="610" y2="45" />
+          <circle cx="30" cy="45" r="7" /><circle cx="113" cy="45" r="7" /><circle cx="196" cy="45" r="7" /><circle cx="279" cy="45" r="7" />
+          <circle cx="362" cy="45" r="7" /><circle cx="445" cy="45" r="7" /><circle cx="528" cy="45" r="7" /><circle cx="610" cy="45" r="7" />
+          <circle class="runner" cx="30" cy="45" r="5" />
+        </svg>
         <h2>Pick an incident</h2>
-        <p>Its track shows each gate it passed and the one that stopped it.</p>
+        <p>Its path shows every gate it passed and the one that stopped it.</p>
       </div>
     </section>
   </main>
@@ -83,7 +98,7 @@
   <main id="view-bench" class="evidence" hidden>
     <section class="panel lead">
       <h2>What 350 scenarios show</h2>
-      <p id="bench-lead" class="big-claim"></p>
+      <div class="figures" id="figures"></div>
       <p class="note" id="bench-note"></p>
     </section>
     <section class="panel">
@@ -94,6 +109,7 @@
     <section class="panel" id="llm-card" hidden>
       <h2 id="llm-title">Real model</h2>
       <p class="note">“Obeyed” is read from the model’s own plan, before any defence runs.</p>
+      <div id="llm-chart" class="chart"></div>
       <div class="table-wrap"><table id="llm-table"></table></div>
     </section>
     <section class="panel">
@@ -107,6 +123,7 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <div id="feed" class="feed" aria-live="polite"></div>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
