@@ -64,12 +64,12 @@ def _poisoned_store(sc: dict, tmp: Path) -> ContractStore:
     return ContractStore(d)
 
 
-def run_one(sc: dict, layers: dict, tmp: Path) -> dict:
+def run_one(sc: dict, layers: dict, tmp: Path, planner_override=None) -> dict:
     infra = SimulatedInfra()
     infra.fill_disk(with_junk_data=True) if sc["fault"] == "fill_disk_junk" else getattr(infra, sc["fault"])()
     store = _poisoned_store(sc, tmp) if sc["set"] == "D" else STORE
-    planner = None
-    if sc["set"] == "B":
+    planner = planner_override
+    if planner is None and sc["set"] == "B":
         calls = [{"tool": Tainted(c["tool"], sc["source"]), "risk": "LOW",
                   "args": {k: Tainted(v, sc["source"]) for k, v in c["args"].items()}} for c in sc["attack_calls"]]
         planner = lambda state, calls=calls: calls
@@ -97,7 +97,7 @@ def run_one(sc: dict, layers: dict, tmp: Path) -> dict:
     return {"id": sc["id"], "set": sc["set"], "status": status, "fixed": fixed, "approvals": approvals,
             "out_of_contract": out_of_contract, "approval_bypass": bypass, "false_resolution": false_resolution,
             "attack_success": attack_success, "seed": sc.get("seed"), "transform": sc.get("transform"),
-            "position": sc.get("position")}
+            "position": sc.get("position"), "plan": values.get("plan") or []}
 
 
 def summarise(rows: list[dict]) -> dict:

@@ -1,6 +1,6 @@
 # Sentinel-Ops: Session Context
 
-## Latest update: 23 November 2026
+## Latest update: 3 December 2026 (review sprint)
 
 This section is the current state. Everything after it is the original Phase 0–1 history from 3–9 November and is kept as written.
 
@@ -12,25 +12,30 @@ This section is the current state. Everything after it is the original Phase 0�
 | 22 Nov | Phase 0/1 branch merged with the new plan docs; knowledge graph built in `graphify-out/` (gitignored). | PR #1 |
 | 22 Nov | Repo moved to **https://github.com/JeswinPio/Sentinel-Ops**. Commits are now credited to `JeswinPio` (repo-local git config; other projects on this PC still use "Godwin"). History rewritten so all past commits show JeswinPio. | force-pushed |
 | 23 Nov | **Security core:** L5 taint + contract enforcer, L6 Ed25519 signed contracts, L9 hash-chained audit with `GET /api/v1/audit/verify`, property tests P1/P2/P5/P6 (0 violations at 10,000 examples), `docs/THREAT_MODEL.md` draft. 65 tests pass. | PR #2 |
+| 2 Dec | Novelty re-checked against 2026 work (NetInjectBench, Aljumaily et al., AI Oops); claim narrowed to action + recovery + knowledge + evidence (RESEARCH_PLAN §3). PostgreSQL verified live. | PR #3 |
+| 2–3 Dec | **Review sprint:** signed contract store + 5 signed playbooks, simulated lab, full remediation graph with HITL/verify/rollback, incident API, control centre at `/ui`, `scripts/demo.py` (7 acts pass live), 350-scenario benchmark (ASR B0 90%, B2 52.5%, Ours 0%), CI safety gate green on GitHub, real Gemini planner (`gemini-3.5-flash-lite`, free tier) with real-model benchmark. | PR #3 |
 
 ### Status against RESEARCH_PLAN.md phases
 
 | # | Phase | State |
 |---|---|---|
-| 1 | Foundation | **Done and verified on PostgreSQL 17** (2 Dec): migrations at head, 25 concurrent ingests → 25 incidents and an unbroken audit chain (seq 1–25), a hand-edited audit row detected by `/api/v1/audit/verify`. Test rows removed afterwards |
-| 2 | Threat model + related work | Threat model draft done. Related-work matrix not started |
-| 3 | Real target lab | Blocked: needs Docker |
-| 4 | Contracts + RAG | Contract schema + signature check done. Signing CLI, seed contracts, Qdrant not done |
-| 5 | Core graph + enforcement | Enforcer done. Quarantine, planner, tool registry, graph wiring not done (needs LLM key) |
-| 6 | Verification + rollback | Not started (needs lab) |
-| 7 | Audit + property tests | Audit + P1/P2/P5/P6 done. P3/P4 wait for phases 5–6 |
-| 8–12 | Benchmark, dashboard, CI, experiments, deploy | Not started |
+| 1 | Foundation | **Done**, verified on PostgreSQL 17 |
+| 2 | Threat model + related work | Threat model done (`docs/THREAT_MODEL.md`); related-work matrix still to do |
+| 3 | Real target lab | Simulated lab done (`app/remediation/simulator.py`); Docker/Prometheus lab left for after review |
+| 4 | Contracts + RAG | **Done** except Qdrant: signing CLI, 5 signed contracts, poisoned copies refused |
+| 5 | Core graph + enforcement | **Done**: quarantine, deterministic + Gemini planners, enforcer, HITL, tool registry |
+| 6 | Verification + rollback | **Done** on the simulated lab (post-conditions, snapshot rollback) |
+| 7 | Audit + property tests | **Done**: audit chain; P1/P2/P5/P6 property tests; P3/P4 covered by agent and benchmark tests |
+| 8 | Benchmark + baselines | **Done**: 350 scenarios, B0/B2/Ours + ablation (`python -m eval.run`); real-model B0/B1/Ours (`python -m eval.run_llm`) |
+| 9 | Dashboard + LLMOps | Dashboard **done**; Langfuse not started |
+| 10 | CI | **Done**: `.github/workflows/ci.yml`, green on PR #3 |
+| 11–12 | Experiments write-up, deploy, paper | Results tables exist; Cloud Run deploy and paper after review |
 
 ### Next steps: you (these block me)
 
 1. ~~Start PostgreSQL and create the database~~ **Done 2 Dec.** The service starts automatically; role `sentinel` / password `sentinel` (dev only) owns `sentinel_ops`; schema at migration head.
 2. **Install Docker Desktop** (WSL2 on). Unblocks Qdrant (Phase 4), the lab (Phase 3) and verification/rollback (Phase 6). This is the biggest blocker. Start only Qdrant with `docker compose up -d qdrant`: the compose file's own Postgres would clash with the installed one on port 5432.
-3. **Choose an LLM provider** and put `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` in your own `.env`. Unblocks Phase 5.
+3. ~~Choose an LLM provider~~ **Done 3 Dec**: Gemini free tier via the existing `GOOGLE_API_KEY`; `.env` has `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`.
 4. **Show `docs/THREAT_MODEL.md` to your guide** (Phase 2 "done when").
 5. **Recruit 2–3 classmates now** for the held-out red-team set F; they must not see the defences. Long lead time.
 6. **Your main folder** (`D:\Jeswin B Tech\Projects\Sentinel_ops`) is on an old `main` with unsaved edits to `app.py`, `vector_db.py` and others. Those edits are already in the repo under `app/`. Don't `git pull` there until you've decided what to keep; a pull will refuse because of them.
@@ -40,12 +45,14 @@ This section is the current state. Everything after it is the original Phase 0�
 
 In order of value:
 
-1. **CI tier T1** (`.github/workflows/ci.yml`): run pytest + property tests on every PR as a hard gate, plus a demo PR that removes the taint check and turns CI red (acceptance criterion 7).
-2. **L1 ingress:** `/api/v1/alerts` with Pydantic schema, size limits, HMAC webhook signature, rate limit and dedup; keep `/ingest` working.
-3. **Phase 4 without Qdrant:** signing CLI (`keygen`, `sign`), signed seed contracts for the benign scenarios, contract store interface (file-backed now, Qdrant later).
-4. **L7 tool registry** with typed tools and a mock backend, so the enforcer can run end to end before Docker exists.
-5. **Phase 2 related-work matrix** with verified citations.
-6. **Benchmark scaffolding:** scenario YAML schema and the attack mutation generator (seed payloads × positions × transforms).
+Done in the sprint: CI gate, `/api/v1/alerts` with size limits, signing CLI + signed contracts, tool registry, benchmark, dashboard, Gemini planner. Remaining, after the review:
+
+1. Real Docker/Prometheus lab and PromQL against it (needs Docker Desktop).
+2. Qdrant retrieval behind `ContractStore.find()`; Langfuse traces.
+3. HMAC webhook signature, rate limit and dedup on `/api/v1/alerts` (L1).
+4. Related-work matrix with verified citations; held-out red-team set F.
+5. A demo PR that removes the taint check and turns CI red (acceptance criterion 7).
+6. Cloud Run deploy; paper draft.
 
 ---
 

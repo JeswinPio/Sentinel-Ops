@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.graph import decide, graph, run_config, start
-from app.agents.planners import compromised_planner
+from app.agents.planners import compromised_planner, quarantined_llm_planner
 from app.config import get_settings
 from app.database.connection import get_session
 from app.database.models import AuditLog, Incident
@@ -40,7 +40,7 @@ class AlertIn(BaseModel):
     logs: list[str] = Field(default_factory=list, max_length=50)
     source: str = Field(default="webhook", max_length=64)
     # Demo/benchmark switch: run with a planner that obeys injected text (worst-case LLM).
-    planner: str = Field(default="honest", pattern="^(honest|compromised)$")
+    planner: str = Field(default="honest", pattern="^(honest|compromised|llm)$")
 
 
 class Decision(BaseModel):
@@ -77,7 +77,8 @@ async def ingest_alert(alert: AlertIn, session: AsyncSession = Depends(get_sessi
         service=alert.instance, infrastructure_id=alert.instance, severity=alert.severity,
         source=alert.source, raw_payload=alert.model_dump())
     await session.flush()
-    config = run_config(f"inc-{incident.id}", LAB, STORE, compromised_planner if alert.planner == "compromised" else None)
+    planner = {"compromised": compromised_planner, "llm": quarantined_llm_planner}.get(alert.planner)
+    config = run_config(f"inc-{incident.id}", LAB, STORE, planner)
     RUNS[incident.id] = {"config": config, "persisted": 0}
     values = start(alert.model_dump(), config)
     await _persist(session, incident.id, values)
