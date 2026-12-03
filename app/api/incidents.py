@@ -47,11 +47,22 @@ class Decision(BaseModel):
     by: str = Field(min_length=1, max_length=255)
 
 
+def _title(values: dict) -> str:
+    """A human name for the incident: the playbook's title, or why there is none."""
+    if not values:
+        return "Earlier run (before restart)"
+    if values.get("contract"):
+        return values["contract"].get("title") or values["contract"]["playbook_id"]
+    refused = any(str(e.get("detail", "")).startswith("REFUSED") for e in values.get("timeline") or [])
+    return "Tampered playbook refused" if refused else "No playbook matched this alert"
+
+
 def _summary(incident_id: str, values: dict) -> dict:
     return {
         "incident_id": incident_id,
         "status": values.get("status"),
         "playbook": (values.get("contract") or {}).get("playbook_id"),
+        "title": _title(values),
         "approved": values.get("approved") or [],
         "blocked": values.get("blocked") or [],
         "approval": values.get("approval"),
@@ -119,6 +130,7 @@ async def list_incidents(session: AsyncSession = Depends(get_session)) -> list[d
         values = graph.get_state(RUNS[r.id]["config"]).values if r.id in RUNS else {}
         out.append({"incident_id": r.id, "instance": r.infrastructure_id, "severity": r.severity, "status": r.status,
                     "created_at": r.created_at.isoformat(), "playbook": (values.get("contract") or {}).get("playbook_id"),
+                    "title": _title(values),
                     "blocked": bool(values.get("blocked"))})
     return out
 

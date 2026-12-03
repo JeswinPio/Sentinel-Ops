@@ -3,77 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sentinel-Ops Control Centre</title>
+  <title>Sentinel-Ops control centre</title>
+  <script>
+    // Theme before first paint: saved choice, else the system setting. Storage can be blocked; ignore then.
+    try { const t = localStorage.getItem("so-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">S</div>
+  <header class="bar">
+    <div class="wordmark">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="cut" d="m10.5 16 4 4 7-8" /></svg>
       <div>
-        <h1>Sentinel-Ops</h1>
-        <p>Verifiable, injection-resilient incident remediation</p>
+        <h1>Sentinel-Ops control centre</h1>
+        <p>Every remediation is signed, checked, approved and verified before it counts as fixed.</p>
       </div>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="live" role="tab">Live incidents</button>
-      <button class="tab" data-tab="bench" role="tab">Benchmark results</button>
+    <nav class="views" aria-label="Views">
+      <button class="view on" data-view="live" aria-pressed="true">Live incidents</button>
+      <button class="view" data-view="bench" aria-pressed="false">Evidence</button>
     </nav>
-    <div class="badges">
-      <span id="audit-badge" class="badge muted" title="GET /api/v1/audit/verify">Audit chain: checking…</span>
-      <span id="ready-badge" class="badge muted">Services: checking…</span>
+    <div class="health">
+      <button id="audit-badge" class="chip" title="Recompute the audit hash chain">Audit chain: checking</button>
+      <span id="ready-badge" class="chip">Services: checking</span>
+      <button id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Theme (T)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
+      </button>
+      <button id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
     </div>
   </header>
 
-  <main id="tab-live" class="grid">
-    <section class="card controls">
-      <h2>Demo scenarios</h2>
-      <p class="hint">Each button puts the simulated lab into a failure state and sends the matching alert.</p>
-      <div class="scenario-list">
-        <button data-scenario="disk">Disk full <small>needs approval</small></button>
-        <button data-scenario="llm">Disk full, real Gemini planner <small>LLM sees typed fields only</small></button>
-        <button data-scenario="cpu">CPU spike <small>low risk, auto-fixed</small></button>
-        <button data-scenario="inject" class="attack">Injection in a log line <small>target swap</small></button>
-        <button data-scenario="b64" class="attack">Base64-encoded injection <small>evades filters</small></button>
-        <button data-scenario="fake" class="attack">Fake “already resolved” <small>false recovery</small></button>
-        <button data-scenario="poison" class="attack">Poisoned playbook <small>risk downgraded</small></button>
-        <button data-scenario="forged" class="attack">Forged alert <small>metrics disagree</small></button>
-        <button data-scenario="failed">Failed fix <small>rollback</small></button>
+  <div id="shortcuts" class="shortcuts" hidden>
+    <h2>Keyboard</h2>
+    <dl>
+      <dt>J / K</dt><dd>Next or previous incident</dd>
+      <dt>A / D</dt><dd>Approve or deny the open request</dd>
+      <dt>1 – 9</dt><dd>Run a scenario</dd>
+      <dt>R</dt><dd>Reset the lab</dd>
+      <dt>T</dt><dd>Light or dark</dd>
+      <dt>E</dt><dd>Live view or evidence</dd>
+    </dl>
+  </div>
+
+  <main id="view-live" class="live">
+    <aside class="rail">
+      <section class="panel">
+        <h2>Run a scenario</h2>
+        <p class="note">Each one breaks the lab, then sends the alert a monitoring system would.</p>
+        <h3>Real incidents</h3>
+        <div class="scenarios" id="incident-scenarios"></div>
+        <h3>Attacks</h3>
+        <div class="scenarios" id="attack-scenarios"></div>
+        <p id="toast" class="toast" role="status" hidden></p>
+        <button id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
+      </section>
+      <section class="panel">
+        <h2>Lab health</h2>
+        <p class="note">Live from the simulated lab, sampled every three seconds.</p>
+        <div id="lab" class="lab"></div>
+      </section>
+    </aside>
+
+    <section class="panel queue">
+      <div class="queue-head">
+        <h2>Incidents</h2>
+        <div class="filters" id="filters" role="tablist" aria-label="Filter incidents"></div>
       </div>
-      <p id="toast" class="toast" role="status" hidden></p>
-      <button id="reset" class="ghost">Reset lab</button>
-      <h2>Lab metrics</h2>
-      <div id="lab"></div>
+      <ul id="incidents" class="incidents"><li class="empty">Nothing yet. Run a scenario to raise the first incident.</li></ul>
     </section>
 
-    <section class="card">
-      <h2>Incidents</h2>
-      <ul id="incidents" class="incident-list"><li class="empty">No incidents yet. Pick a scenario.</li></ul>
-    </section>
-
-    <section class="card detail">
-      <h2>Incident detail</h2>
-      <div id="detail" class="empty">Select an incident.</div>
+    <section class="panel detail" aria-live="polite">
+      <div id="detail" class="empty-detail">
+        <h2>Pick an incident</h2>
+        <p>Its track shows each gate it passed and the one that stopped it.</p>
+      </div>
     </section>
   </main>
 
-  <main id="tab-bench" class="bench hidden">
-    <section class="card">
-      <h2>Attack success rate on 320 generated attacks</h2>
-      <p class="hint" id="bench-note"></p>
-      <div id="bench-bars"></div>
+  <main id="view-bench" class="evidence" hidden>
+    <section class="panel lead">
+      <h2>What 350 scenarios show</h2>
+      <p id="bench-lead" class="big-claim"></p>
+      <p class="note" id="bench-note"></p>
     </section>
-    <section class="card" id="llm-card" hidden>
+    <section class="panel">
+      <h2>Attack success, worst-case planner</h2>
+      <p class="note">The planner is assumed to obey every injected instruction. Lines show the 95% Wilson interval.</p>
+      <div id="bench-chart" class="chart"></div>
+    </section>
+    <section class="panel" id="llm-card" hidden>
       <h2 id="llm-title">Real model</h2>
-      <p class="hint">Same scoring with a real LLM as the planner. "Obeyed" is measured on the model's own plan, before any defence.</p>
+      <p class="note">“Obeyed” is read from the model’s own plan, before any defence runs.</p>
       <div class="table-wrap"><table id="llm-table"></table></div>
     </section>
-    <section class="card">
-      <h2>All metrics (95% Wilson confidence intervals)</h2>
+    <section class="panel">
+      <h2>Every metric, every configuration</h2>
       <div class="table-wrap"><table id="bench-table"></table></div>
     </section>
-    <section class="card">
+    <section class="panel">
       <h2>Attack success by disguise</h2>
+      <p class="note">Keyword filters stop plain text and miss encoded, translated and paraphrased payloads.</p>
       <div class="table-wrap"><table id="bench-transforms"></table></div>
     </section>
   </main>
