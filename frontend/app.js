@@ -129,28 +129,27 @@ async function renderLab() {
       <svg viewBox="0 0 58 58" aria-hidden="true"><circle class="track" cx="29" cy="29" r="24" /><circle class="arc" cx="29" cy="29" r="24" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}" /></svg>
       <div><div class="val">0</div><div class="name">${esc(name)}</div></div></div>`).join("");
   }
+  const badHosts = {};
   GAUGES.forEach(([host, key, , limit], i) => {
     const raw = Number(lab[host]?.[key] ?? 0);
     const pct = key === "up" ? raw * 100 : raw;
     const bad = key === "up" ? raw === 0 : raw >= limit;
     const g = box.querySelector(`[data-g="${i}"]`);
     g.classList.toggle("bad", bad);
+    if (bad) badHosts[host] = true;
     g.querySelector(".arc").setAttribute("stroke-dashoffset", String(CIRC * (1 - Math.min(100, pct) / 100)));
     const val = g.querySelector(".val");
     if (key === "up") val.textContent = raw ? "Up" : "Down";
     else tween(val, pct, (v) => `${Math.round(v)}%`);
   });
+  window.Globe?.setLab(badHosts);
 }
 
-// ---- heartbeat: audit entries written over time (real counts from /audit/verify) ----------------
-const beat = [];
-function drawPulse(total) {
-  beat.push(total);
-  if (beat.length > 40) beat.shift();
-  const deltas = beat.map((v, i) => (i ? v - beat[i - 1] : 0));
-  const pts = deltas.map((d, i) => `${(i / 39) * 120},${26 - Math.min(1, d / 9) * 22}`).join(" ");
-  $("pulse-line").setAttribute("points", pts || "0,26 120,26");
-  tween($("pulse-count"), total, (v) => `${Math.round(v)} entries`);
+// ---- hero counters (real counts from the API) -----------------------------------------------------
+function drawStats() {
+  tween($("s-total"), rows.length);
+  tween($("s-blocked"), rows.filter((r) => r.status === "BLOCKED").length);
+  tween($("s-fixed"), rows.filter((r) => r.status === "RESOLVED").length);
 }
 
 // ---- incident queue with FLIP animation ---------------------------------------------------------
@@ -192,6 +191,7 @@ async function renderIncidents() {
   rows.forEach((r) => (r.gates = gateCache[r.incident_id]?.gates || []));
   feed();
   drawQueue();
+  drawStats();
 }
 
 function drawQueue() {
@@ -241,6 +241,8 @@ function pushEvent(r) {
   el.dataset.id = r.incident_id;
   el.innerHTML = `<i></i><div><b>${esc(r.title || "Incident")}</b><span>${esc(EVENT_TEXT[r.status] || r.status)}</span></div>`;
   box.prepend(el);
+  const g = window.Globe;
+  if (g) ({ BLOCKED: g.attack, WAITING_FOR_APPROVAL: g.wait, RESOLVED: g.fixed }[r.status] || (() => {}))(r.instance);
   while (box.children.length > 4) box.lastChild.remove();
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 380); }, 5500);
 }
@@ -295,6 +297,7 @@ function playPath() {
   if (!svg || REDUCED) return;
   const reached = svg.querySelectorAll(".node.pass, .node.wait, .node.stop, .node.block").length;
   const STEP = 150;
+  anim(svg.parentElement, [{ transform: "rotateX(38deg) translateY(10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, easing: "cubic-bezier(.34,1.4,.64,1)" });
   const line = svg.querySelector(".done-line");
   anim(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: Math.max(1, reached - 1) * STEP + 120, easing: "linear" });
   svg.querySelectorAll(".node").forEach((n, i) => {
@@ -412,7 +415,7 @@ async function renderBadges() {
     const v = await api("/audit/verify");
     audit.className = `chip ${v.ok ? "ok" : "bad"}`;
     audit.lastChild.textContent = v.ok ? "Audit chain intact" : `Audit chain broken at entry ${v.broken_at_seq}`;
-    drawPulse(v.checked);
+    tween($("s-audit"), v.checked);
   } catch { audit.className = "chip bad"; audit.lastChild.textContent = "Audit store unavailable"; }
   // The audit check reads PostgreSQL, so its success is the database status (avoids /ready's deliberate 503s).
   const ready = $("ready-badge");
@@ -497,13 +500,7 @@ function showView(view) {
   if (view === "bench") renderEvidence();
 }
 
-function toggleTheme() {
-  vt(() => {
-    const root = document.documentElement;
-    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
-    try { localStorage.setItem("so-theme", root.dataset.theme); } catch (e) { /* private mode */ }
-  });
-}
+
 
 // Only the detail panel updates inside the transition (one fetch), so it stays short; the rest refreshes after.
 async function select(id) {
@@ -536,7 +533,6 @@ document.addEventListener("click", (ev) => {
   else if (t.dataset.filter) { filter = t.dataset.filter; drawQueue(); }
   else if (t.dataset.view) showView(t.dataset.view);
   else if (t.id === "reset") post("/lab/reset").then(refresh);
-  else if (t.id === "theme") toggleTheme();
   else if (t.id === "help") $("shortcuts").hidden = !$("shortcuts").hidden;
   else if (t.id === "audit-badge") renderBadges();
 });
@@ -551,14 +547,25 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "d" && document.querySelector('[data-decide="deny"]')) decide("deny");
   else if (k === "p") replay();
   else if (k === "r") post("/lab/reset").then(refresh);
-  else if (k === "t") toggleTheme();
   else if (k === "e") showView($("view-live").hidden ? "live" : "bench");
   else if (k === "?") $("shortcuts").hidden = !$("shortcuts").hidden;
   else if (k === "escape") $("shortcuts").hidden = true;
   else if (/^[1-9]$/.test(k) && SCENARIOS[Number(k) - 1]) runScenario(SCENARIOS[Number(k) - 1].id);
 });
 
-addEventListener("resize", placePill);
+// Re-measure the tab highlight whenever the tab bar changes size (header wrapping, fonts loading).
+new ResizeObserver(placePill).observe(document.querySelector(".views"));
+document.fonts?.ready.then(placePill);
+if (!REDUCED && matchMedia("(pointer: fine)").matches) {
+  document.addEventListener("pointermove", (e) => {
+    const el = e.target.closest?.(".scenario, .stat, .figure");
+    document.querySelectorAll(".tilted").forEach((t) => { if (t !== el) { t.classList.remove("tilted"); t.style.transform = ""; } });
+    if (!el) return;
+    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+    el.classList.add("tilted");
+    el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateZ(6px)`;
+  });
+}
 renderScenarios();
 placePill();
 refresh();

@@ -1,22 +1,18 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
-  <script>
-    // Theme before first paint: saved choice, else dark (presentation look). Storage may be blocked.
-    try { const t = localStorage.getItem("so-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-  </script>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="bar">
     <div class="wordmark">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <path class="shield" d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" pathLength="1" />
-        <path class="tick" d="m10.5 16 4 4 7-8" pathLength="1" />
-      </svg>
+      <div class="shield3d" aria-hidden="true">
+        <div class="face front"><svg viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="tick" d="m10.5 16 4 4 7-8" /></svg></div>
+        <div class="face back"><svg viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="tick" d="M11 11l10 10M21 11 11 21" /></svg></div>
+      </div>
       <div>
         <h1>Sentinel-Ops</h1>
         <p>Signed, checked, approved and verified before it counts as fixed.</p>
@@ -28,15 +24,8 @@
       <button class="view" data-view="bench" aria-pressed="false">Evidence</button>
     </nav>
     <div class="health">
-      <div class="pulse" title="Audit entries written, live">
-        <svg viewBox="0 0 120 28" aria-hidden="true"><polyline id="pulse-line" points="0,26 120,26" /></svg>
-        <span id="pulse-count">0</span>
-      </div>
       <button id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
-      <span id="ready-badge" class="chip"><i></i><span>Services</span></span>
-      <button id="theme" class="icon-btn" aria-label="Switch light or dark theme" title="Theme (T)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
-      </button>
+      <span id="ready-badge" class="chip"><i></i><span>PostgreSQL</span></span>
       <button id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
     </div>
   </header>
@@ -50,9 +39,25 @@
       <dt>P</dt><dd>Replay the incident’s path</dd>
       <dt>E</dt><dd>Live view or evidence</dd>
       <dt>R</dt><dd>Reset the lab</dd>
-      <dt>T</dt><dd>Light or dark</dd>
     </dl>
   </div>
+
+  <section class="hero" aria-label="Live defence overview">
+    <div class="hero-copy">
+      <h2>Every fix passes eight gates. Attacks die at the shield.</h2>
+      <p>Your lab services orbit inside the signed-contract shield. Normal traffic flows in mint; an injected command shatters on the shield before anything runs.</p>
+      <div class="stats" id="stats">
+        <div class="stat"><span class="n" id="s-total">0</span><span class="l">Incidents</span></div>
+        <div class="stat"><span class="n" id="s-blocked">0</span><span class="l">Attacks stopped</span></div>
+        <div class="stat"><span class="n" id="s-fixed">0</span><span class="l">Fixed and verified</span></div>
+        <div class="stat"><span class="n" id="s-audit">0</span><span class="l">Audit entries</span></div>
+      </div>
+    </div>
+    <div class="globe-wrap">
+      <canvas id="globe" aria-label="Animated 3D view of the lab services inside the defence shield" role="img"></canvas>
+      <div class="legend"><span class="lg mint">Normal traffic</span><span class="lg red">Attack stopped</span><span class="lg amber">Waiting for you</span></div>
+    </div>
+  </section>
 
   <main id="view-live" class="live">
     <aside class="rail">
@@ -83,12 +88,7 @@
 
     <section class="panel detail" aria-live="polite">
       <div id="detail" class="empty-detail">
-        <svg class="idle-path" viewBox="0 0 640 90" aria-hidden="true">
-          <line x1="30" y1="45" x2="610" y2="45" />
-          <circle cx="30" cy="45" r="7" /><circle cx="113" cy="45" r="7" /><circle cx="196" cy="45" r="7" /><circle cx="279" cy="45" r="7" />
-          <circle cx="362" cy="45" r="7" /><circle cx="445" cy="45" r="7" /><circle cx="528" cy="45" r="7" /><circle cx="610" cy="45" r="7" />
-          <circle class="runner" cx="30" cy="45" r="5" />
-        </svg>
+        <div class="cube" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h2>Pick an incident</h2>
         <p>Its path shows every gate it passed and the one that stopped it.</p>
       </div>
@@ -124,6 +124,7 @@
   </main>
 
   <div id="feed" class="feed" aria-live="polite"></div>
-  <script src="app.js?v=4"></script>
+  <script src="globe.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
