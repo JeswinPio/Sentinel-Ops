@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <meta name="description" content="Watch an AI remediation agent pass eight gates: signed playbook, metric checks, contract enforcement, human approval and verified recovery.">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header class="bar">
@@ -20,20 +21,20 @@
     </div>
     <nav class="views" aria-label="Views">
       <span class="views-pill" aria-hidden="true"></span>
-      <button class="view on" data-view="live" aria-pressed="true">Live incidents</button>
-      <button class="view" data-view="bench" aria-pressed="false">Evidence</button>
+      <button type="button" class="view on" data-view="live" aria-pressed="true">Live incidents</button>
+      <button type="button" class="view" data-view="bench" aria-pressed="false">Evidence</button>
     </nav>
     <div class="health">
-      <button id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
+      <button type="button" id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
       <span id="ready-badge" class="chip"><i></i><span>PostgreSQL</span></span>
-      <button id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
+      <button type="button" id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">Keys</button>
     </div>
   </header>
 
   <div id="shortcuts" class="shortcuts" hidden>
     <h2>Keyboard</h2>
     <dl>
-      <dt>1 – 9</dt><dd>Run a scenario</dd>
+      <dt>1 to 9</dt><dd>Run a scenario</dd>
       <dt>A / D</dt><dd>Approve or deny the open request</dd>
       <dt>J / K</dt><dd>Next or previous incident</dd>
       <dt>P</dt><dd>Replay the incident’s path</dd>
@@ -69,7 +70,7 @@
         <h3>Attacks</h3>
         <div class="scenarios" id="attack-scenarios"></div>
         <p id="toast" class="toast" role="status" hidden></p>
-        <button id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
+        <button type="button" id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
       </section>
       <section class="panel">
         <h2>Lab health</h2>
@@ -124,7 +125,7 @@
   </main>
 
   <div id="feed" class="feed" aria-live="polite"></div>
-  <script src="globe.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="globe.js?v=7"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

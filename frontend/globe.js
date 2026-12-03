@@ -6,7 +6,14 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const MINT = "61,245,181", RED = "255,107,97", AMBER = "255,189,61", INDIGO = "139,61,255";
+  // Colours come from the CSS tokens (tokens.css), converted to "r,g,b" for canvas alpha.
+  const css = getComputedStyle(document.documentElement);
+  const rgb = (name, fallback) => {
+    const hex = css.getPropertyValue(name).trim().replace("#", "");
+    return /^[0-9a-f]{6}$/i.test(hex) ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",") : fallback;
+  };
+  const MINT = rgb("--color-mint", "61,245,181"), RED = rgb("--color-bad", "255,122,112"), AMBER = rgb("--color-wait", "255,181,71");
+  const INDIGO = rgb("--color-accent", "111,0,255"), WHITE = rgb("--color-white", "255,255,255"), ONYX = rgb("--color-onyx", "11,11,15");
   const SHIELD = 1.34, CAM = 3.6;
   let W = 0, H = 0, R = 0, cx = 0, cy = 0, dpr = 1;
   let spin = 0, tiltX = -0.38, tiltTarget = -0.38, yawOffset = 0, yawTarget = 0;
@@ -79,21 +86,21 @@
 
     // Atmosphere and sphere body.
     const glow = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.65);
-    glow.addColorStop(0, `rgba(${INDIGO},0.35)`); glow.addColorStop(1, "rgba(111,0,255,0)");
+    glow.addColorStop(0, `rgba(${INDIGO},0.35)`); glow.addColorStop(1, `rgba(${INDIGO},0)`);
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.65, 0, Math.PI * 2); ctx.fill();
     const body = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
-    body.addColorStop(0, "#3b1a8f"); body.addColorStop(0.55, "#1b0f3d"); body.addColorStop(1, "#0b0a14");
+    body.addColorStop(0, `rgba(${INDIGO},0.75)`); body.addColorStop(0.55, `rgba(${INDIGO},0.22)`); body.addColorStop(1, `rgba(${ONYX},1)`);
     ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, Math.PI * 2); ctx.fill();
 
     // Latitude and longitude lines.
-    [-0.6, 0, 0.6].forEach((lat) => circle(ring((t) => fromLatLon(lat, t)), "255,255,255", 1, 0.14, 0.04));
-    [0, 1.05, 2.1].forEach((lon) => circle(ring((t) => [Math.cos(t) * Math.cos(lon), Math.sin(t), Math.cos(t) * Math.sin(lon)]), "255,255,255", 1, 0.1, 0.03));
+    [-0.6, 0, 0.6].forEach((lat) => circle(ring((t) => fromLatLon(lat, t)), WHITE, 1, 0.14, 0.04));
+    [0, 1.05, 2.1].forEach((lon) => circle(ring((t) => [Math.cos(t) * Math.cos(lon), Math.sin(t), Math.cos(t) * Math.sin(lon)]), WHITE, 1, 0.1, 0.03));
 
     // Dots: behind ones dim, front ones bright and larger.
     for (const d of dots) {
       const [x, y, p, z] = project(rotate(d));
       const front = z > 0;
-      ctx.fillStyle = front ? `rgba(${MINT},${0.25 + z * 0.6})` : "rgba(255,255,255,0.07)";
+      ctx.fillStyle = front ? `rgba(${MINT},${0.25 + z * 0.6})` : `rgba(${WHITE},0.07)`;
       const s = front ? 1.1 + z * 1.3 : 0.9;
       ctx.fillRect(x - s / 2, y - s / 2, s, s);
     }
@@ -159,9 +166,9 @@
         ctx.font = "800 12px Segoe UI, system-ui, sans-serif";
         const text = n.bad ? `${n.label} · alert` : n.label, w = ctx.measureText(text).width + 14;
         const lx = x + 10 + w > W - 4 ? x - 10 - w : x + 10;  // flip left when the label would leave the canvas
-        ctx.fillStyle = `rgba(14,14,18,${0.78 * a})`;
+        ctx.fillStyle = `rgba(${ONYX},${0.8 * a})`;
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, y - 22, w, 20, 10) : ctx.rect(lx, y - 22, w, 20); ctx.fill();
-        ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillText(text, lx + 7, y - 8);
+        ctx.fillStyle = `rgba(${WHITE},${a})`; ctx.fillText(text, lx + 7, y - 8);
       }
     }
   }

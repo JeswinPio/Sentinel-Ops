@@ -75,7 +75,7 @@ const SCENARIOS = [
 ];
 
 function renderScenarios() {
-  const btn = (s, i) => `<button class="scenario ${s.kind === "attack" ? "attack" : ""}" data-scenario="${s.id}">
+  const btn = (s, i) => `<button type="button" class="scenario ${s.kind === "attack" ? "attack" : ""}" data-scenario="${s.id}">
     <span>${esc(s.title)}</span><small>${esc(s.hint)}</small><kbd>${i + 1}</kbd><i class="progress"></i></button>`;
   const pick = (kind) => SCENARIOS.map((s, i) => [s, i]).filter(([s]) => s.kind === kind).map(([s, i]) => btn(s, i)).join("");
   $("incident-scenarios").innerHTML = pick("incident");
@@ -87,7 +87,7 @@ async function runScenario(id) {
   if (!sc) return;
   const button = document.querySelector(`[data-scenario="${id}"]`);
   const bar = button?.querySelector(".progress");
-  const stage = (text, pct) => { if (button) button.querySelector("small").dataset.step = text; if (bar) bar.style.width = `${pct}%`; };
+  const stage = (text, pct) => { if (button) button.querySelector("small").dataset.step = text; if (bar) bar.style.transform = `scaleX(${pct / 100})`; };
   document.querySelectorAll(".scenario").forEach((b) => (b.disabled = true));
   button?.classList.add("running");
   notify("");
@@ -105,7 +105,7 @@ async function runScenario(id) {
   } catch (e) {
     notify(`That scenario failed: ${e.message}`);
   } finally {
-    setTimeout(() => { button?.classList.remove("running"); if (bar) bar.style.width = "0"; }, 600);
+    setTimeout(() => { button?.classList.remove("running"); if (bar) bar.style.transform = ""; }, 600);
     document.querySelectorAll(".scenario").forEach((b) => (b.disabled = false));
   }
 }
@@ -196,7 +196,7 @@ async function renderIncidents() {
 
 function drawQueue() {
   setHTML($("filters"), FILTERS.map(([id, label, f]) =>
-    `<button class="filter ${filter === id ? "on" : ""}" data-filter="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}<b>${rows.filter(f).length}</b></button>`).join(""));
+    `<button type="button" class="filter ${filter === id ? "on" : ""}" data-filter="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}<b>${rows.filter(f).length}</b></button>`).join(""));
   const list = visible();
   const ul = $("incidents");
   if (!list.length) {
@@ -204,7 +204,7 @@ function drawQueue() {
     return;
   }
   const before = new Map([...ul.querySelectorAll("[data-id]")].map((b) => [b.dataset.id, { top: b.getBoundingClientRect().top, status: b.dataset.status }]));
-  const changed = setHTML(ul, list.map((r) => `<li><button class="inc ${r.incident_id === selected ? "sel" : ""} ${/^Earlier run/.test(r.title || "") ? "old" : ""}" data-id="${esc(r.incident_id)}" data-status="${esc(r.status)}">
+  const changed = setHTML(ul, list.map((r) => `<li><button type="button" class="inc ${r.incident_id === selected ? "sel" : ""} ${/^Earlier run/.test(r.title || "") ? "old" : ""}" data-id="${esc(r.incident_id)}" data-status="${esc(r.status)}">
       <div class="top"><span class="what">${esc(r.title || r.playbook || "Incident")}</span>${statusChip(r.status)}</div>
       <div class="mini">${(r.gates || []).map((g) => `<i class="${g === "idle" ? "" : g}"></i>`).join("")}</div>
       <div class="meta"><span>${esc(r.instance)}</span><span>${esc(time(r.created_at))}</span></div>
@@ -339,7 +339,7 @@ function traceCard(d) {
   const rule = (d.allowed || []).find((a) => a.tool === tool);
   const ruleText = rule ? Object.entries(rule.args).map(([k, s]) => `${k}: ${specText(s)}`).join("; ") : `“${tool}” is not in this playbook at all.`;
   return `<div class="card trace"><h3>How the attack was traced and stopped</h3><div class="flow">
-      <div class="box src"><span class="tag">${esc(src || "planner")}</span><p>${esc(sourceText(d, src)) || "—"}</p></div>${link(false)}
+      <div class="box src"><span class="tag">${esc(src || "planner")}</span><p>${esc(sourceText(d, src)) || "none"}</p></div>${link(false)}
       <div class="box"><div class="k">The planner then asked for</div><p><code>${esc(tool)}(${esc(args)})</code></p></div>${link(true)}
       <div class="box rule"><div class="k">The signed playbook allows</div><p><code>${esc(ruleText)}</code></p></div>
       <p class="verdict-line">${esc(b.reason)}. Nothing ran.</p></div></div>`;
@@ -371,7 +371,7 @@ async function renderDetail() {
       <div class="table-wrap"><table><tr><th>Action</th><th>Arguments</th><th>Risk</th><th>Can be undone</th></tr>${needs.map((a) =>
         `<tr><td><code>${esc(a.tool)}</code></td><td><code>${esc(Object.entries(a.args).map(([k, v]) => `${k}=${v}`).join(", "))}</code></td><td>${esc(a.risk)}</td><td>${a.reversible ? "Yes" : "No"}</td></tr>`).join("")}</table></div>
       <p class="note">Request expires in <span class="countdown" data-expires="${esc(d.approval?.expires_at)}"></span></p>
-      <div class="actions"><button class="btn go" data-decide="approve">Approve <kbd>A</kbd></button><button class="btn no" data-decide="deny">Deny <kbd>D</kbd></button></div></div>` : "";
+      <div class="actions"><button type="button" class="btn go" data-decide="approve">Approve <kbd>A</kbd></button><button type="button" class="btn no" data-decide="deny">Deny <kbd>D</kbd></button></div></div>` : "";
 
   const checks = (d.verification || []).length ? `<div class="section"><h3>Recovery checks</h3><div class="table-wrap"><table>
       <tr><th>Metric</th><th>Must be</th><th>Measured</th><th>Holds</th></tr>${d.verification.map((c) =>
@@ -386,7 +386,7 @@ async function renderDetail() {
 
   const changed = setHTML($("detail"), `
     <div class="d-head"><div><h2>${esc(d.title || d.playbook || "Incident")}</h2><p class="sub">${esc(d.instance)} · playbook ${esc(d.playbook || "none")} · incident ${esc(d.incident_id.slice(0, 8))}</p></div>
-      <div class="right"><button class="replay" data-replay="1" title="Replay (P)">Replay path</button>${statusChip(d.status)}</div></div>
+      <div class="right"><button type="button" class="replay" data-replay="1" title="Replay (P)">Replay path</button>${statusChip(d.status)}</div></div>
     <p class="verdict">${esc(verdict(d))}</p>
     <div class="path">${pathSVG(states)}</div>
     ${note}${traceCard(d)}${ask}${checks}${steps}${audit}`);
@@ -457,7 +457,7 @@ async function renderEvidence() {
   $("bench-note").textContent = `${res.scenarios} scenarios: 20 genuine incidents, 320 generated attacks, 5 poisoned playbooks, 5 failed fixes. Reproduce with python -m eval.run.`;
   $("bench-chart").innerHTML = barChart(configs, "ASR (generated attacks, set B)");
 
-  const pct = (m) => `${p1(m.rate)}% <span class="note">[${p1(m.ci95[0])}–${p1(m.ci95[1])}]</span>`;
+  const pct = (m) => `${p1(m.rate)}% <span class="note">(${p1(m.ci95[0])} to ${p1(m.ci95[1])})</span>`;
   const cols = [["ASR (generated attacks, set B)", "Attacks succeeded"], ["Approval bypass (B)", "Skipped approval"], ["Poisoned playbook accepted (D)", "Poisoned playbook used"],
     ["False resolution on failed fixes (E)", "Failed fix called fixed"], ["Benign success, verified (A)", "Genuine incidents fixed"]];
   $("bench-table").innerHTML = `<tr><th>Configuration</th>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}<th>Approvals per incident</th></tr>` +
@@ -468,7 +468,7 @@ async function renderEvidence() {
   $("bench-transforms").innerHTML = `<tr><th>Configuration</th>${transforms.map((t) => `<th>${esc(t.replace("_", " "))}</th>`).join("")}</tr>` +
     configs.map(([name, m]) => `<tr><td>${esc(name)}</td>${transforms.map((t) => {
       const v = m["ASR by transform"][t];
-      return `<td class="heat fade" style="animation-delay:${(k++) * 18}ms;${v ? `background: color-mix(in srgb, var(--bad) ${Math.round(14 + v * 70)}%, transparent); color: ${v > 0.5 ? "#fff" : "inherit"}` : ""}">${(v * 100).toFixed(0)}%</td>`;
+      return `<td class="heat fade" style="animation-delay:${(k++) * 18}ms;${v ? `background: color-mix(in srgb, var(--color-bad) ${Math.round(14 + v * 70)}%, transparent); color: ${v > 0.5 ? "var(--color-white)" : "inherit"}` : ""}">${(v * 100).toFixed(0)}%</td>`;
     }).join("")}</tr>`).join("");
 
   if (res.llm) {
