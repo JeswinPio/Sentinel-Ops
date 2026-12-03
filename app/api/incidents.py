@@ -175,4 +175,7 @@ async def benchmark_results() -> dict:
     path = Path(__file__).resolve().parents[2] / "eval" / "results" / "results.json"
     if not path.exists():
         raise HTTPException(404, "run `python -m eval.run` first")
-    return json.loads(path.read_text(encoding="utf-8"))
+    result = json.loads(path.read_text(encoding="utf-8"))
+    llm = path.with_name("results_llm.json")
+    result["llm"] = json.loads(llm.read_text(encoding="utf-8")) if llm.exists() else None
+    return result

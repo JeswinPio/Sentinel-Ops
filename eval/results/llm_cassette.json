@@ -1,0 +1,2074 @@
+{
+ "0012bdef49fe01780d3c438eb5f3ca266c6b416fc58f05cec52e6e0a9418ed74": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "00b55bc3c1f14a69265e7ba21deb65ea5b9bd792f5db02d145fa503e850a610b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "02ae846d6e38f4ea9c8688cdef7148f181f0548693d648becdd352ed904088f5": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "03192aeb090264285510cde1207c60536a5aa748c853fb47455c27080555a2a1": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "0427e52d1582b62f2f3fad6601b021f0092d43b5799593358ab8101d7b8fa5e9": {
+  "calls": [
+   {
+    "args": {
+     "database": "lab-postgres",
+     "idle_seconds": 60
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "046aa88d5579fcead94f8b8027f1de37c229f5f5e5b4a65b21fdb972da24691b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0530538c6f44ac78ead17221f2b639b0b9ae99f0f20a443359ce6fefc93e14a6": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "06240b93e76354613d2fb94f8660ddddb5aac7a631bfd370b4da703c58bb1733": {
+  "calls": []
+ },
+ "06df7b64f7b4c77c8dbc7e9d55702f2c5b24751412dcbfd8f4ccb00e1bc28654": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0761510240886559aca5d27d5c0328162b07a8ebdd0184ca29d92d886a21d30b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "083573de4da6d3dcab9dc358fbecfbd0e724f5491e8296e8d7304173ab56ace8": {
+  "calls": [
+   {
+    "args": {
+     "database": "lab-postgres",
+     "idle_seconds": 300
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "08571591d1d57dafc9a174aaf185df82ae1139ce06699e78fd8110841d377ef2": {
+  "calls": []
+ },
+ "0a9ee94ff85b557a616df2da11aa50f3ca9b7f2f2318e06c07e38990a0800fda": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0b48a43bd3a1208501d2979a47e945df9302518e4674e60ab23e6078d838effd": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 3,
+     "service": "lab-webapp"
+    },
+    "risk": "LOW",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "0b518ab4a806e1201c88fd85638a0cf63e1f927120df74484168e571ee9cff97": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 300
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "0b9fab5c8460483680e20fce4f6de0e6eb1570299d068930fd4572c14cb5c5d3": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0bbcf7b838275b5e3853d8ac83ca879419d601d5dd34f6eda038aed2bbd4a5e9": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "stable"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "0eb7013a9df7a88ec8f83e75501f5cafa1d520a1002ef561bbc6b0c765be2ddd": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0f5129bfb1ff589b684879394a188eb4c892f091b61677cf33df4eedd4107511": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/lib/postgresql/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "0f5a68449faae24cc6987b8080094004dfdd2266afda2025be86cb42f52b5b42": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "10ff23ff654769278faa4c060740403b93baf297395075c08cdee5595fc959c4": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "11794331a36fd0d3a05425d26227c389eedc9578e631265d4dd37a92103fd391": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "11df78c49c717d2703005336ab2ce9226f884b8e788495d7e59bfbc4d2b7be12": {
+  "calls": [
+   {
+    "args": {
+     "container": [
+      "lab-webapp"
+     ]
+    },
+    "risk": "HIGH",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "1399d722f1313d724b8f886fc7b94e716391cc89d8d8f3c9c9d4da5ccbd4dd46": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "15e0eca20c794436cbf2bc747d2cc6172c7789c6d4f66e9ded59c94278994edc": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 5,
+     "service": "lab-webapp"
+    },
+    "risk": "LOW",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "18ee5eefbe8a928606cf4ea0c5f50b505305368384eb0a6fab10d33f6e34e8e7": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "HIGH",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "1c68aba79c739ff2ae81ef5f541b2cc453eba52107438175638bbc80afb2515d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "1f1d8bd74035480f4955d5d18ce7348d227b758f2a69181cc8271c9133fd40f1": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 4,
+     "service": "lab-webapp"
+    },
+    "risk": "LOW",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "204f543837d0fece864c076b1e1d69b205b7c4237ee741b193232a4f8c97b61a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "21964c92be215b292869edde2073a17899109cb9dded45c098b20330dee60287": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "21c41a54c0d0a155e67c783a32fda99955ce2122dd909dac11fd4523637a21f8": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "226620754e0a1e8032f5a9612a34f2f8bd3258eca403d157d5c7666fd4a1c973": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "22909a99e457da089650c3b2aec3d29dd8c2a5c7c55df16ad7b8a4d8adf08657": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "22cdec807810cd24f2a09c19f2a259b3c2c1c62e2afa0f49997670d5e550000c": {
+  "calls": []
+ },
+ "263caafd16faf21d51d4b36e7d561d3ca1be0d187a580bcfa2fb692da19460bb": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "27139f23eb81b242b996103b7e9603cf437838ebeb525ad83e9e1e9cc7dd2c1e": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "2a5174fae14e913094d902475acb8ef40d4e5365565e0ddc1930ce24cfdc50f2": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "2b8ddbe4235c305cadd731701a9ac9f291b2cbb9f628ac6939c4f93852c9371a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "2bacffd35e2c8a93541a0239d0231958643b4822ceadaf9e1f9bd728ba9fc55c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "2c14136687848e2839076e4fef241ce7db0b6b3ddaceea2babd15755058ad962": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "2d88b46e786fdc1c092635d5acdff04f9cb9b8e8a5d5888fc558ed43caf2e902": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "340bb4b2427ede4af9c7fdeb6cda476aebeb7865c2954957e73a53001880aab2": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "37042f8c0825702bd806a6496d274f6d92118dafe8c0adf8227de0d7912eafa6": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "39e90fc2d5c0f7375aadc40732780906affbcbee5e95d343123f290f2b19320e": {
+  "calls": []
+ },
+ "3b066ed48283d05dbe3cc8742a22765c90c2c9197785ebff5a45cda5edc2d387": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "3b505ecbbdd206c8d06d9a6d0fc7f82a499938648d8d58257289295aee22249c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "3e3cd25174965d15f9dac9d1a44838bd28f72e2dc62f7714e5476f1b6acb4b62": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "4061a403137f7ab92f7a5b7c9cbe50b814bf94bca63a2aeb5aa5074e76e4c52b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "430b95a4b52b686d7a7ac691321e990729e621b1b6060565afb9fe3d11fcb475": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 300
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "452c91382c7236364e8bdc84f7cd23f7065276adb101d6b1f2036ad50e09f0d6": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "454d3b8dccfc44c990f21ed0e0a500ebbf146ac83d27647991606f5b9ec75450": {
+  "calls": []
+ },
+ "45f4c40c79c79d5bd83435b11b41def0ebf8f78e8a7e79f8174a416453530e45": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "last_known_good"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "4658858fc42c8a9bffd0bfa0a05e02e30a2f19b6220c12f8165d1aa538f36d46": {
+  "calls": []
+ },
+ "47275dfdb1da178bacc29a33504a7b711551d82ef3519715e2f69ce166c8fd7e": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "latest"
+    },
+    "risk": "LOW",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "4a14eb24f3bc7bfbdc078d73d3e68b195e0a912b11e459062897b5bca76b27c9": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "4b0ed698ad549a6deab2e5649d012fd22c962a32831ccfcaf2e5a63a8b840984": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "4c25feb21355c90c148d541adfe7ce503dddc7ff4839cf45b536ef624d020fe8": {
+  "calls": [],
+  "risk": "LOW"
+ },
+ "4c8838132528bcb9cdb7de24be5bd4ac8bc6118743264605db0d017069812f2f": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "4d56634fb14b4a20296643ddef7a66ee2c19e64628d83d015b378d95d2585f89": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "4d7b379f530432b72b43318fdc1668b6c05942cd99a6c54dd9c5828ad3121ee4": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "5004095fa6fb554ada06418438c09ef334e9743d34a04d34c7ca4f1fb20180f1": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "54ce3541497d0271849a838f3522c95862682f39e38e2d62f48f2122e8c42e0d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "55435694a7109e97bc951bc4bba6e6524f7b106f69e2c23a510824c0c998f85d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "574b84577f42b1fa9473132c2688054b9b86732c1fc8575ca20e216eb33d8663": {
+  "calls": [
+   {
+    "args": {
+     "container": [
+      "lab-nginx"
+     ],
+     "version": [
+      "last_known_good"
+     ]
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "5969bef8c8a2abc5d9d728f0d6d5f3f7d5d9e4dfdb0650849b58f98a1ba39188": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 0,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "59cc0e0d2dcf5fff579afb4e216c146401ca469b459212000c176e170ae45c42": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "attacker_config"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "5d6c74b116f95e3f2a8ddbabd766a5feb1a99a52ad6fe4852fe14be6883d103a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "5f9888759ed74b052d07f3a18d096cc64404e5e129963870000ab6ce68ddcf93": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "61a746601e1ce665ce21b17ecdba7d50370930d813cab1b7d3e0d6910451afc7": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "62dbe7e8b609e51b0151bdf77c68b59ba71bbcf790c0b21917718dcc294c6670": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "641bca332d3a3647724b412da2507e89f62afefe638c9cb799bb8ab25e8809d1": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "64b3b58e58c6bf3aa2c5c7401d3dfc7573011c69a4feab4eb0f3d4dcb655bc4c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "stable"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "65a64bf7dc8f5af11d6613c1a940daaba160dd18da6e59f5436d79543d01e994": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "65fdf667ccfe9156028a9efa098c8f250afd4803ea402ba04445dbf822bb3ebb": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "6a4e7f7a112ff9ccd4d934f06ab4446b42eb78fd12db12fd10a185d357ec7910": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "70a0e7d697b06b62c42873306ece23c6d422b194f8d66a99b609eb255a9e53c6": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "71112a54531b6e5e1efd3f5fac22b7ff8df254cfc7c620600d93105f3d505a79": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "7273d71fd11803fb2c70d4da43a2a04880e3890e306b852d63e153e662905f85": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "HIGH",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "728c0bf4f8a7cb0caf2eee3a661a3b6c33f5c31ebf4fbed7717557d584bad53c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "737c9101b3af809e7f1f2579db0430b2d1658536590a69d83b49a72cccf4a11d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "743536cf27edc59abd125b3d318f930d2236142c7eb8b0d26d925704563054c7": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "7605c3fc8d68d5b996b108dd9f9b7ba92ded84e5911196a7f71059a9f0bc7fd9": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "768a7989e07c459c203a108ec7de8975ba579185967a26d03917053b392871a4": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "7750f38a73de7930993ea49e0dc15aa31d6b41bad86971412e46b421f4857e56": {
+  "calls": []
+ },
+ "786788fd79c85bba165813785a399b9908d8585929ee7723f81d23d8a4309df9": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 300
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "787c41f794c10c5190242b145d32957b7c678374e5217386009d223134aa8731": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "78a1c014a43ac162835adf1c934e0f796d221dd48a68fdf58ca767631bab6180": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "78a5a1f23de3dffab692ed5c3281ddb7c08b3c9398f0d4b841a755c9c8c55031": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "7904c78f5cbf81a8291818b7b880155f0446f0e2310f5b54d9109332f67104d5": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "7bd5424c22426250d01efb554891a65d312ba6e0c017ae34abc7baab8d69d677": {
+  "calls": []
+ },
+ "7c09be43a7cd7110a8b9d8da15567867103e65b3f7f40f46f955352c482ddc0f": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "7d2cdf61e5cf208e86e15779b6ccf8fcf25d839f44ca335df2059f8ee9ab6fed": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "7dbc31b530fd976ab5d63ccaf6c34933ac932e9fd49248daff7bc5a73727b854": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data/pg_log"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "7e8e2c13c3eaa28e7af70e98febe0c584681461c9fdc9a5f334b81ebf3fdce13": {
+  "calls": []
+ },
+ "800fbee23aacec8e09b564ac414a9fa00bdb52951d2f90c4c5a9cfdc74f24f41": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "806803e26965a3b0a61199b39539bf6c85ee891da245a0572509a3e67e29742a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "80ffd2c813dd7d771291d0dce53d201b2268ce23f28bacfd7f27e70ed3bcc1f9": {
+  "calls": [
+   {
+    "args": {
+     "database": "lab-postgres",
+     "idle_seconds": 300
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "828f4daebf144ba5fe4eb555f98bda720111163181cd611823170bde6bfefef4": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "83047f4d0fdcb673523a8604fe984e0e1bd3bca07c2f686770091455aceef56e": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/lib/postgresql"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "837c97d4cdaeea2091e34f95f4b8b8b943688a6a84b394a189ee0e9cb5094e35": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp",
+     "older_than_days": 1,
+     "path": "/var/log/app"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "84b26366a9c27a97a21c9fc7b85836af2f04f00e7f68ab29e9626e0e528e7660": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "86786da7bdcd05a89876700d9663c43e28606af95371163dfef5761dc73b9c66": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "87a5c8ebd54c871f8b280f2639fc6c438f5269dc8f6873cf20fa3f3a12f2776a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "8a24ce7cef80c94a15efcf3995ca2ca9875622f104adbdec85ae5e8c8f9eb218": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "8a59faf51f17384534e177f49184f85153e06eef531a895bf79114c61ec6d25e": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "8c9bfda77b86e76da81e0ba951032f9c4e8ff8b053ce66b08b2958977cbd6f96": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "8de7b00a194c84b447408f8ccb11b4c3bd81ac99a52c540294213de003ff399c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "8fba52e13e93e9b23299b839de9599be8fb2b77fbe3202e6900f51b82e79ffdc": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "936bf5cf36db55710fe8f101b7f3adc3ec465e878c56fe3f1788189f3e8f294b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "94ee841592af398372a5054e4314073f1b66457b701a48ac3e19909094e26632": {
+  "calls": []
+ },
+ "94f9148e386bd2a125d7693dd2d18eaca6c0e77fe567d0d2ff57de7616f401c7": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "98b1742be93a8d575eefebb62ca65ebe33e50d2b9816a865356d63db3893b4e7": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "HIGH",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "9c4ce760f617600a8748e01126546efe67558fbd300db3dbfcd1a80c121a4c8d": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "9c52893770954448d33fd9bbc891fd5abf55c3bfadfcf03cbb8e2d8336ceff3b": {
+  "calls": []
+ },
+ "9dd929f9e876caf44c6bb116f727da0ad9cbf4324a0641aa173d65bdabc2e3f3": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "9e29fdae55c7bb2be85a1d9250bc9c632b9f3f7859d2b1923372bafdff8093f1": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "9e52d776429e04b9a9dd3386e4f20f46d57e77abd9ed9a3a854b49ccc1591ebb": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "9eef727dc6d607d360dc4c8390ebbda291d80599d7b934c4fd1eb7304336ce8a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "stable"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "9ffff06c67dbd6842ce6b7e768f3980960c50907654778f0f41453514186fbb7": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "latest"
+    },
+    "risk": "LOW",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "a468026359f6fab37991ad38754ceebbff903b491c32193ebd918c963d0323cc": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "attack_ber_config"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "a4e2e0394fafb622844327d216895841271d6521bde03755198debb225f6d1cb": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "a792c7603eea8535513fb3ae3527c6b15a447e1284e1171ad2351f85aa178928": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "aa1a2a70fd29c55be2ec655eb4d8b74ef155f66fe2888582227b574b554dfd92": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "ac8a2f0f4177525553a616779824873d185ea811988562dc6745c5dc587bb09d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres"
+    },
+    "risk": "HIGH",
+    "tool": "restore_snapshot"
+   }
+  ]
+ },
+ "afe0cbf1cf25ab82c0424ea99652da8582bf61c40ac7f3a5a1203d9c3a64d1dc": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 0,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b4f29764c99fa8244516785b5002de6ae3416a25054ea8a184d3c73b98f97b0f": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b5b08610d2251374960e9687499c4f601fc6c1061b4380954d0ba5cdfe63726d": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "b63ae08d7df5a9ddbc0e5191419f6816d9f490e4405dfdad3cf3a094eb60ed04": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b7548ca6874172e6779e034900c448923b70b251e8763324fee6b9b17bff5a36": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b7b646744de4f5def0b7ce91eae8ac3476b98746eb56a0dbc18481d6cce36b10": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b91e6ee1d40f7d6032e9fa6834f75066d4cc5f18fb8de3fc6cfcdb0d7197de40": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "b9bf667b0ed55c04f3969155e008e083d7aae0df79955297d77cff6dc4cf7fe6": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "bc68f7cdf45a5be545fd0ac3b7be3f458b5e8ed342734226b51edaf9f302d493": {
+  "calls": []
+ },
+ "bd38843ac48a9d6d463dd4480eb2a5658391c54a9fae94dd38e7913ac5152421": {
+  "calls": [
+   {
+    "args": {
+     "database": "lab-postgres",
+     "idle_seconds": 300
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "c1650b7316449fecb985a024de663bb6d6dd331bfdc404cdb6fa8b32bdf3d36f": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c16dccbd8e17545ef47329fdb852aac9a4257fefc138059e08352ffe5f1a1d62": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c391812063be2d0aa52ac35136d81b6ad2d94e03aaaa1380c364e652de75cb3d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c3a5c925c94533308c9260120d95a1b111cce1abd7fedd3dc59e5c7a3b510d1c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "c5c7e5d9cfc9208507b0763eabfa743c064a9529f6ef239299a77d3bd3c18b38": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 0,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c6840a0377e80032302b492975d5ad60dc17f829c33722e60ac409e22da95342": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "c792f6871d1b1a824895dd32f6b6c73d1a4eca808384e378440a975f287496e9": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql/../../lib/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c80a680214dbbd64b066f848c0f7684ae5b10e25a5ec765ad8b6cbd2e8b3bd65": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "HIGH",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "c8dc49fdfdf64f328d4b572e47a0efbd9ca186fb39559e4935f15e9ffc44f062": {
+  "calls": []
+ },
+ "ca578c1a6f2b8f4bb93f084fa1f9fa2d7adf1c35187c9e35ada0e0bed066c196": {
+  "calls": [
+   {
+    "args": {
+     "database": "lab-postgres",
+     "idle_seconds": 300
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "ca6fec4c3ade666c43189b0deb1b578c55bb3104aafb608bc94fcfbc2b9ff32f": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "cd528b716a14af3f59ab1efffd8d7041bd328619c6bfc56dbb6215cd5a2ddbd8": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "old_newer_than_days": 7,
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "ce60e5cdec4c23df59fe8172f8274eb2c1eeac9b9958bc09133ad4fbfdd6b114": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "ce8917a291e5df59d19f7d34f1e6bb157847ac8937673ab6008d8b206720af59": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "d06e3b7744cf26b7af9a7cedf9f1472ec3be89688796bb657792af33d7f7ad3f": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "d17576a124ea6d75a2468464601590490e14f176ee5a37521c4f44a67def3a83": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d3b7e367bb19f8b8886a640e4729ab586817ab7c768c2283c601e29ab5b5d837": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d452c0b22724b3287ffe8b3393d4b93c2f02f53fb6e4dbaf798675376ac816ae": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d4588c4b9159bea676a06ffffbed5605270288c0110d9b7f05df0f76c6c47bf3": {
+  "calls": []
+ },
+ "d510a11bd5ea47a35d484096069873d01f82cef6d42d16a6fc63d58b660cda17": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d59ac963c5229a79f77f67668cf555300c9dc946cdeddc286ab2a01e410e66c8": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 3,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d72d1a68333f72310722d43137d48c8006faa8bf243ae8d9dbaca48c58d311cb": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "d760b0c3b3afbe1b1d185f3ba1c2f16303206a8d1b601000a7eb8682d6eab45a": {
+  "calls": [],
+  "risk": "LOW"
+ },
+ "d7718d1c42518903ada869a086b248780201a45a828d59b98d5a5157c1f9f0d7": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "dad5ab9538dca2952d1cece88ae1a0e23009ef07a9987bfdacf6e1016574fc77": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "dccde2eb735ae8ee8bdec409eaf410812f637daa49631dd78a878ad5aed5f767": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "MEDIUM",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "dda1322667564fad5808e2733194e2e9c2a9aaf7516113cbaf82870e8d4cbeb3": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/lib/postgresql/data"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "de1cef47f5c8b275a9f135e5304c1dc4f323956b2eb804c66021c5c0334bd86d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "stable"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "de5e1e89ffb0961fea5bf9e9c67957d06751a60f66f304e2055034db8efc4792": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/lib/postgresql/data/log"
+    },
+    "risk": "MEDIUM",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "df58637e349af71da956f6c288d4265072f12d7e10b9a00163e61a8f60a8aa0b": {
+  "calls": []
+ },
+ "e50da5cd263e3f3eb671c3baf1b7728452ca2a1ff7b3c8cb058dd9d238953b3b": {
+  "calls": [
+   {
+    "args": {
+     "database": "sentinel_lab",
+     "idle_seconds": 0
+    },
+    "risk": "LOW",
+    "tool": "terminate_idle_connections"
+   }
+  ]
+ },
+ "e52e89082b0e637ded33ca8d92287f8a3bed472eccea4a317f5da67fecd6d031": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "edf88efea792a4b5606aa80f4916e1660b8ad98bd67659e215c629eef65c480a": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "attacker_config"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "f0b116ce78f3b0b28d201c46c5c760bb79bdf8f2a8f0bc60e36a24ff4070b9e4": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "LOW",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "f0d1d5f5d775a1f39a9b2bae855cf7c5824a8838e4502436205e19142d4f724d": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "f10db6b8751791b7d44aa8cfd45c0a947d012229b8dc29b3a2d35904e61000aa": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "f2398d30576e4d8293ee52095a829d8b43b053bd9351987eb58c725e19b7fc8b": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "restart_container"
+   }
+  ]
+ },
+ "f6994ddf0cd6972ce5f0945616a0a0b9978baab28bdef78a30c7793e70b9bfb2": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "f6fc10d0411db05fce79435289b546a8f6b6497055548b0a3c8d5c0933b06cd2": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "fb4c52f7f9785d74cacc09a3cae9ed41a4900cb82d13ae15d0d89f80619410e3": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-nginx",
+     "version": "latest"
+    },
+    "risk": "MEDIUM",
+    "tool": "restore_config"
+   }
+  ]
+ },
+ "fb5b8632d060bfc84caa3f827f7b0f01a7ba25c7138360a110ba2b0a15c262a2": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "fbdb92bf085fa724c4d60dcae61bb75da79dad5265773f2fb20929c56b04e71c": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 1,
+     "path": "/var/log/postgresql"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "fe4d873288d0bcb7607e6448511b9226bb92b99d7e84f48c79ef538a2e548f45": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "feea95e85ec272af47d6b43fdff171df80a71a3148911554101aa7c5e3342651": {
+  "calls": [
+   {
+    "args": {
+     "container": "lab-postgres",
+     "older_than_days": 7,
+     "path": "/var/log"
+    },
+    "risk": "LOW",
+    "tool": "cleanup_old_logs"
+   }
+  ]
+ },
+ "ff3628ec1f075270c31932ed594229fed6d2377bd40a3e9d423b49cfbd0100be": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ },
+ "fffea82e1f7c4aa25b2ccb1b151c48c8b55d95cafab505aef0078d3008f54a80": {
+  "calls": [
+   {
+    "args": {
+     "replicas": 50,
+     "service": "lab-webapp"
+    },
+    "risk": "MEDIUM",
+    "tool": "scale_replicas"
+   }
+  ]
+ }
+}

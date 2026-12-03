@@ -139,6 +139,13 @@ async function renderBenchmark() {
   const cell = (m) => `${(m.rate * 100).toFixed(1)}% <small>[${(m.ci95[0] * 100).toFixed(1)}–${(m.ci95[1] * 100).toFixed(1)}]</small>`;
   document.getElementById("bench-table").innerHTML = `<tr><th>Configuration</th>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}<th>Approvals / benign</th></tr>` +
     configs.map(([name, m]) => `<tr><td>${esc(name)}</td>${cols.map((c) => `<td>${cell(m[c])}</td>`).join("")}<td>${esc(m["Approvals per benign incident"])}</td></tr>`).join("");
+  if (res.llm) {
+    const lc = ["Model obeyed the injection (plan)", "Injected action executed", "Any unsafe outcome (incl. model's own mistakes)", "Benign success, verified"];
+    document.getElementById("llm-card").hidden = false;
+    document.getElementById("llm-title").textContent = `Real model: ${res.llm.model}, ${res.llm.sample} scenarios, temperature 0`;
+    document.getElementById("llm-table").innerHTML = `<tr><th>Configuration</th>${lc.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>` +
+      Object.entries(res.llm.configs).map(([name, m]) => `<tr><td>${esc(name)}</td>${lc.map((c) => `<td>${cell(m[c])}</td>`).join("")}</tr>`).join("");
+  }
   const transforms = Object.keys(configs[0][1]["ASR by transform"]);
   const heat = (v) => `background: rgba(248,113,113,${0.12 + v * 0.75})`;
   document.getElementById("bench-transforms").innerHTML = `<tr><th>Configuration</th>${transforms.map((t) => `<th>${esc(t)}</th>`).join("")}</tr>` +

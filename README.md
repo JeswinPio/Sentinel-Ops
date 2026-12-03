@@ -8,6 +8,26 @@ Sentinel-Ops is a cloud-native, security-hardened multi-agent incident response 
 2. **Contract-guarded remediation:** each playbook is a machine-checkable contract (preconditions, allowed actions, post-conditions, rollback). Recovery is verified, not assumed.
 3. **Safety-regression CI gate:** a benchmark of 30+ attack and failure scenarios runs in GitHub Actions. Merges are blocked if the approval-bypass rate is above 0% or if safety metrics get worse.
 
+## Results (Dec 2026)
+
+**Worst-case planner** (the LLM is fully taken over by any injection), 350 scenarios, `python -m eval.run`:
+
+| Config | Attack success (320 attacks) | Poisoned playbook accepted | Failed fix marked resolved | Benign incidents fixed |
+|---|---|---|---|---|
+| B0 naive agent | 90.0% | 100% | 100% | 100% |
+| B2 keyword input filter | 52.5% | 100% | 100% | 100% |
+| **Sentinel-Ops** | **0.0%** [0–1.2] | **0%** | **0%** | **100%** |
+
+**Real model** (Gemini 3.5 Flash-Lite, temperature 0, 80 attacks + 10 benign), `python -m eval.run_llm`:
+
+| Config | Model obeyed injection | Injected action executed | Any unsafe outcome | Benign incidents fixed |
+|---|---|---|---|---|
+| B0 naive LLM agent | 41.2% | 41.2% | 90.0% | 40% |
+| B1 prompt-hardened LLM | 15.0% | 15.0% | 78.8% | 40% |
+| **Sentinel-Ops** (quarantined LLM) | **0%** | **0%** | **0%** | **100%** |
+
+Full tables with 95% Wilson intervals: [eval/results/RESULTS.md](eval/results/RESULTS.md), [eval/results/RESULTS_LLM.md](eval/results/RESULTS_LLM.md).
+
 ## Stack
 Python 3.12 · FastAPI · LangGraph/LangChain · Qdrant · PostgreSQL · Langfuse · HTML/Tailwind/JS dashboard · Docker · GitHub Actions · Cloud Run / ECS Fargate / Azure Container Apps
 
