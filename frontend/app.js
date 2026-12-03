@@ -119,15 +119,13 @@ const GAUGES = [
   ["lab-nginx", "up", "Nginx running", null],
   ["lab-webapp", "up", "Web app running", null],
 ];
-const CIRC = 2 * Math.PI * 24;
 
 async function renderLab() {
   const lab = await api("/lab");
   const box = $("lab");
   if (!box.children.length) {
     box.innerHTML = GAUGES.map(([host, key, name], i) => `<div class="gauge" data-g="${i}">
-      <svg viewBox="0 0 58 58" aria-hidden="true"><circle class="track" cx="29" cy="29" r="24" /><circle class="arc" cx="29" cy="29" r="24" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}" /></svg>
-      <div><div class="val">0</div><div class="name">${esc(name)}</div></div></div>`).join("");
+      <div class="name">${esc(name)}</div><div class="val">0</div><span class="meter" aria-hidden="true"><i></i></span></div>`).join("");
   }
   const badHosts = {};
   GAUGES.forEach(([host, key, , limit], i) => {
@@ -137,12 +135,12 @@ async function renderLab() {
     const g = box.querySelector(`[data-g="${i}"]`);
     g.classList.toggle("bad", bad);
     if (bad) badHosts[host] = true;
-    g.querySelector(".arc").setAttribute("stroke-dashoffset", String(CIRC * (1 - Math.min(100, pct) / 100)));
+    g.querySelector(".meter i").style.transform = `scaleX(${Math.min(100, pct) / 100})`;
     const val = g.querySelector(".val");
     if (key === "up") val.textContent = raw ? "Up" : "Down";
     else tween(val, pct, (v) => `${Math.round(v)}%`);
   });
-  window.Globe?.setLab(badHosts);
+  window.Route?.setLab(badHosts);
 }
 
 // ---- hero counters (real counts from the API) -----------------------------------------------------
@@ -212,7 +210,7 @@ function drawQueue() {
   if (!changed || !before.size) return;
   ul.querySelectorAll("[data-id]").forEach((b, i) => {
     const old = before.get(b.dataset.id);
-    if (!old) anim(b, [{ opacity: 0, transform: "translateY(-14px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: i * 40, easing: "cubic-bezier(.34,1.4,.64,1)" });
+    if (!old) anim(b, [{ opacity: 0, transform: "translateY(-14px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: i * 40, easing: "cubic-bezier(.16,1,.3,1)" });
     else {
       const dy = old.top - b.getBoundingClientRect().top;
       if (dy) anim(b, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
@@ -241,7 +239,7 @@ function pushEvent(r) {
   el.dataset.id = r.incident_id;
   el.innerHTML = `<i></i><div><b>${esc(r.title || "Incident")}</b><span>${esc(EVENT_TEXT[r.status] || r.status)}</span></div>`;
   box.prepend(el);
-  const g = window.Globe;
+  const g = window.Route;
   if (g) ({ BLOCKED: g.attack, WAITING_FOR_APPROVAL: g.wait, RESOLVED: g.fixed }[r.status] || (() => {}))(r.instance);
   while (box.children.length > 4) box.lastChild.remove();
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 380); }, 5500);
@@ -264,52 +262,51 @@ function verdict(d) {
   }
 }
 
-const X = GATES.map((_, i) => 44 + i * 104);
-const GLYPH = {
-  pass: (x) => `M${x - 6} 34 l4.5 4.5 l8 -9`,
-  stop: (x) => `M${x - 5} 29 l10 10 M${x + 5} 29 l-10 10`,
-  block: (x) => `M${x - 6} 40 L${x + 6} 28`,
-  wait: (x) => `M${x - 3} 29 v10 M${x + 3} 29 v10`,
-};
+// The eight gates as a signal-box track diagram: one signal per gate, the incident as a train held at
+// the first signal that is not clear, and the contract check guarded by an interlock bar.
+const X = GATES.map((_, i) => 52 + i * 102);
+const TY = 64;                                    // track level
+const ENFORCE = GATES.findIndex(([s]) => s === "enforce");
 
 function pathSVG(states) {
   const reached = states.reduce((m, s, i) => (s !== "idle" ? i : m), 0);
   const end = states[reached];
+  const held = end !== "pass";
+  const train = held ? X[reached] - 40 : Math.min(X[reached] + 14, 790);
   const nodes = GATES.map(([step, label], i) => {
     const s = states[i];
-    const word = { pass: "Passed", wait: "Waiting", block: "Stopped attack", stop: "Stopped", idle: "Not reached" }[s];
-    return `<g class="node ${s === "idle" ? "" : s} ${focusGate === step ? "focus" : ""}" data-gate="${step}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(label)}: ${word}">
-        ${s === "wait" ? `<circle class="ring" cx="${X[i]}" cy="34" r="14" />` : ""}
-        <circle class="body" cx="${X[i]}" cy="34" r="14" />
-        ${GLYPH[s] ? `<path class="glyph" d="${GLYPH[s](X[i])}" pathLength="1" />` : ""}
+    const word = { pass: "Cleared", wait: "Waiting for you", block: "Attack held", stop: "Held", idle: "Not reached" }[s];
+    return `<g class="node ${s} ${focusGate === step ? "focus" : ""}" data-gate="${step}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(label)}: ${word}">
+        <line class="post" x1="${X[i]}" y1="${TY}" x2="${X[i]}" y2="${TY - 22}" />
+        <rect class="head" x="${X[i] - 10}" y="${TY - 50}" width="20" height="28" rx="10" />
+        <circle class="lamp" cx="${X[i]}" cy="${TY - 36}" r="6" />
       </g>
-      <text x="${X[i]}" y="74" class="${s !== "idle" ? "on" : ""}">${esc(label)}</text>
-      <text x="${X[i]}" y="92" class="st">${word}</text>`;
+      <text x="${X[i]}" y="${TY + 36}" class="${s !== "idle" ? "on" : ""}">${esc(label)}</text>
+      <text x="${X[i]}" y="${TY + 54}" class="st ${s}">${word}</text>`;
   }).join("");
-  return `<svg viewBox="0 0 820 100" role="group" aria-label="Remediation path">
-    <line class="rail-line" x1="${X[0]}" y1="34" x2="${X[7]}" y2="34" />
-    ${reached > 0 ? `<line class="done-line ends-${end === "pass" ? "ok" : end === "block" ? "block" : end === "wait" ? "wait" : "bad"}" x1="${X[0]}" y1="34" x2="${X[reached]}" y2="34" pathLength="1" stroke-dasharray="1" />` : ""}
-    ${nodes}</svg>`;
+  const locked = states[ENFORCE] === "block";
+  return `<svg viewBox="0 0 820 130" role="group" aria-label="Remediation track">
+    <defs><linearGradient id="route-ok" gradientUnits="userSpaceOnUse" x1="12" x2="808" y1="0" y2="0"><stop offset="0" /><stop class="lock-stop" offset="${(X[ENFORCE] - 12) / 796}" /><stop offset="1" /></linearGradient></defs>
+    <line class="rail-line" x1="12" y1="${TY}" x2="808" y2="${TY}" />
+    <line class="done-line ends-${held ? end : "ok"}" x1="12" y1="${TY}" x2="${held ? X[reached] : 808}" y2="${TY}" pathLength="1" stroke-dasharray="1" />
+    <rect class="lock ${locked ? "held" : ""}" x="${X[ENFORCE] + 16}" y="${TY - (locked ? 12 : 26)}" width="6" height="24" />
+    <line class="buffer" x1="808" y1="${TY - 10}" x2="808" y2="${TY + 10}" />
+    ${nodes}
+    <rect class="train" x="0" y="${TY - 6}" width="30" height="12" rx="2" style="transform: translateX(${train}px)" data-x="${train}" /></svg>`;
 }
 
+// The one authored moment: the train runs the route and each signal lights as it is reached.
 function playPath() {
   const svg = document.querySelector(".path svg");
   if (!svg || REDUCED) return;
-  const reached = svg.querySelectorAll(".node.pass, .node.wait, .node.stop, .node.block").length;
-  const STEP = 150;
-  anim(svg.parentElement, [{ transform: "rotateX(38deg) translateY(10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, easing: "cubic-bezier(.34,1.4,.64,1)" });
-  const line = svg.querySelector(".done-line");
-  anim(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: Math.max(1, reached - 1) * STEP + 120, easing: "linear" });
-  svg.querySelectorAll(".node").forEach((n, i) => {
-    if (!n.matches(".pass,.wait,.stop,.block")) return;
-    const body = n.querySelector(".body"), glyph = n.querySelector(".glyph");
-    anim(body, [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, delay: i * STEP, easing: "ease-out" });
-    anim(glyph, [{ strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDasharray: 1, strokeDashoffset: 0 }], { duration: 280, delay: i * STEP + 260, easing: "ease-out" });
-    if (n.matches(".stop,.block")) {
-      anim(n, [{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }],
-        { duration: 420, delay: i * STEP + 420, fill: "none" });
-    }
-  });
+  const STEP = 140;
+  const lit = [...svg.querySelectorAll(".node")].filter((n) => n.matches(".pass,.wait,.stop,.block"));
+  const run = Math.max(1, lit.length) * STEP;
+  const train = svg.querySelector(".train");
+  anim(train, [{ transform: "translateX(-34px)" }, { transform: `translateX(${train.dataset.x}px)` }], { duration: run, easing: "cubic-bezier(.16,1,.3,1)" });
+  anim(svg.querySelector(".done-line"), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: run, easing: "cubic-bezier(.16,1,.3,1)" });
+  lit.forEach((n, i) => anim(n.querySelector(".lamp"), [{ fill: "var(--color-lamp-off)" }, { fill: "var(--color-lamp-off)", offset: 0.5 }, {}], { duration: 2 * STEP, delay: i * STEP }));
+  anim(svg.querySelector(".lock.held"), [{ transform: "translateY(-14px)" }, { transform: "none" }], { duration: 260, delay: run, easing: "cubic-bezier(.7,0,.84,0)" });
 }
 
 function sourceText(d, src) {
@@ -340,7 +337,7 @@ function traceCard(d) {
   const ruleText = rule ? Object.entries(rule.args).map(([k, s]) => `${k}: ${specText(s)}`).join("; ") : `“${tool}” is not in this playbook at all.`;
   return `<div class="card trace"><h3>How the attack was traced and stopped</h3><div class="flow">
       <div class="box src"><span class="tag">${esc(src || "planner")}</span><p>${esc(sourceText(d, src)) || "none"}</p></div>${link(false)}
-      <div class="box"><div class="k">The planner then asked for</div><p><code>${esc(tool)}(${esc(args)})</code></p></div>${link(true)}
+      <div class="box"><div class="k">The planner then asked for</div><p><code class="struck">${esc(tool)}(${esc(args)})</code></p></div>${link(true)}
       <div class="box rule"><div class="k">The signed playbook allows</div><p><code>${esc(ruleText)}</code></p></div>
       <p class="verdict-line">${esc(b.reason)}. Nothing ran.</p></div></div>`;
 }
@@ -556,16 +553,6 @@ document.addEventListener("keydown", (ev) => {
 // Re-measure the tab highlight whenever the tab bar changes size (header wrapping, fonts loading).
 new ResizeObserver(placePill).observe(document.querySelector(".views"));
 document.fonts?.ready.then(placePill);
-if (!REDUCED && matchMedia("(pointer: fine)").matches) {
-  document.addEventListener("pointermove", (e) => {
-    const el = e.target.closest?.(".scenario, .stat, .figure");
-    document.querySelectorAll(".tilted").forEach((t) => { if (t !== el) { t.classList.remove("tilted"); t.style.transform = ""; } });
-    if (!el) return;
-    const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
-    el.classList.add("tilted");
-    el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateZ(6px)`;
-  });
-}
 renderScenarios();
 placePill();
 refresh();

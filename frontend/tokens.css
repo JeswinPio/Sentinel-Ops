@@ -16,11 +16,12 @@
   --color-mint: #3df5b5; --color-mint-soft: #0f2c24;
   --color-wait: #ffb547; --color-wait-soft: #33260c;
   --color-bad: #ff7a70; --color-bad-soft: #3a1614;
+  --color-lamp-off: #23222f;
   --color-white: #ffffff; --color-onyx: #0b0b0f;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --font-body: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
+  --font-display: Bahnschrift, "DIN Alternate", "D-DIN", "Segoe UI Variable Display", "Segoe UI", sans-serif; --font-body: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
   --font-code: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --display-weight: 800;
-  --radius-card: 12px; --radius-control: 8px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --radius-card: 4px; --radius-control: 3px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
   --shadow-float: 0 16px 40px color-mix(in oklab, var(--color-onyx) 70%, transparent);
-  --tracking-display: -0.02em;
+  --tracking-display: 0;
 }

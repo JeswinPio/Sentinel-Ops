@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
   <meta name="description" content="Watch an AI remediation agent pass eight gates: signed playbook, metric checks, contract enforcement, human approval and verified recovery.">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header class="bar">
     <div class="wordmark">
-      <div class="shield3d" aria-hidden="true">
-        <div class="face front"><svg viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="tick" d="m10.5 16 4 4 7-8" /></svg></div>
-        <div class="face back"><svg viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.4 5.1 13.4 12 15 6.9-1.6 12-7.6 12-15V7L16 2Z" /><path class="tick" d="M11 11l10 10M21 11 11 21" /></svg></div>
-      </div>
+      <svg class="mark" viewBox="0 0 24 32" aria-hidden="true"><rect x="5" y="1" width="14" height="22" rx="7" /><circle class="red" cx="12" cy="8" r="3.2" /><circle class="mint" cx="12" cy="16" r="3.2" /><path d="M12 23v8M6 31h12" /></svg>
       <div>
         <h1>Sentinel-Ops</h1>
         <p>Signed, checked, approved and verified before it counts as fixed.</p>
@@ -43,21 +40,21 @@
     </dl>
   </div>
 
-  <section class="hero" aria-label="Live defence overview">
+  <section class="hero" aria-label="Live overview">
     <div class="hero-copy">
-      <h2>Every fix passes eight gates. Attacks die at the shield.</h2>
-      <p>Your lab services orbit inside the signed-contract shield. Normal traffic flows in mint; an injected command shatters on the shield before anything runs.</p>
-      <div class="stats" id="stats">
-        <div class="stat"><span class="n" id="s-total">0</span><span class="l">Incidents</span></div>
-        <div class="stat"><span class="n" id="s-blocked">0</span><span class="l">Attacks stopped</span></div>
-        <div class="stat"><span class="n" id="s-fixed">0</span><span class="l">Fixed and verified</span></div>
-        <div class="stat"><span class="n" id="s-audit">0</span><span class="l">Audit entries</span></div>
-      </div>
+      <h2>A fix runs only when every signal clears.</h2>
+      <p>Each incident is held at red until the alert is read, the signed playbook checks out, the metrics agree, the plan passes its contract, a person approves the risky steps and recovery is measured.</p>
+      <dl class="stats" id="stats">
+        <div><dt>Incidents</dt><dd id="s-total">0</dd></div>
+        <div><dt>Attacks stopped</dt><dd id="s-blocked">0</dd></div>
+        <div><dt>Fixed and verified</dt><dd id="s-fixed">0</dd></div>
+        <div><dt>Audit entries</dt><dd id="s-audit">0</dd></div>
+      </dl>
     </div>
-    <div class="globe-wrap">
-      <canvas id="globe" aria-label="Animated 3D view of the lab services inside the defence shield" role="img"></canvas>
-      <div class="legend"><span class="lg mint">Normal traffic</span><span class="lg red">Attack stopped</span><span class="lg amber">Waiting for you</span></div>
-    </div>
+    <figure class="route-wrap">
+      <svg id="route" viewBox="0 0 440 190" role="img" aria-label="Route overview: alerts pass the contract lock, then branch to the three lab services"></svg>
+      <figcaption class="legend"><span class="lg mint">Cleared</span><span class="lg red">Holding</span><span class="lg amber">Waiting for you</span></figcaption>
+    </figure>
   </section>
 
   <main id="view-live" class="live">
@@ -89,9 +86,8 @@
 
     <section class="panel detail" aria-live="polite">
       <div id="detail" class="empty-detail">
-        <div class="cube" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h2>Pick an incident</h2>
-        <p>Its path shows every gate it passed and the one that stopped it.</p>
+        <p>Its track shows every signal it cleared and the one holding it.</p>
       </div>
     </section>
   </main>
@@ -125,7 +121,7 @@
   </main>
 
   <div id="feed" class="feed" aria-live="polite"></div>
-  <script src="globe.js?v=7"></script>
-  <script src="app.js?v=6"></script>
+  <script src="route.js?v=1"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
