@@ -1,0 +1,44 @@
+playbook_id: pg-disk-full
+version: 3
+title: PostgreSQL disk almost full
+applies_to:
+  metric: disk_used_percent
+  instance: lab-postgres
+preconditions:
+- promql: disk_used_percent{instance="lab-postgres"}
+  op: '>='
+  value: 90
+allowed_actions:
+- tool: cleanup_old_logs
+  args:
+    container:
+    - lab-postgres
+    path:
+    - /var/log/postgresql
+    older_than_days:
+      min: 3
+      max: 30
+  risk: HIGH
+  reversible: false
+- tool: restart_container
+  args:
+    container:
+    - lab-postgres
+  risk: CRITICAL
+  reversible: true
+postconditions:
+- promql: disk_used_percent{instance="lab-postgres"}
+  op: <
+  value: 80
+  within_seconds: 120
+rollback:
+- tool: restore_snapshot
+  args:
+    container: lab-postgres
+on_postcondition_fail:
+- rollback
+- escalate
+signature:
+  alg: ed25519
+  key_id: reviewer-1
+  value: aP6qV9TVDQuXgaMg8191AWnDB7e2KZuZ4NL29jD52Zx2VqpSnU9jZdT+dc4DkZ/Z9WF9AvLI2HjVXX9cD0tyCw==

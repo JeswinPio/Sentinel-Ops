@@ -8,6 +8,26 @@ Sentinel-Ops is a cloud-native, security-hardened multi-agent incident response 
 2. **Contract-guarded remediation:** each playbook is a machine-checkable contract (preconditions, allowed actions, post-conditions, rollback). Recovery is verified, not assumed.
 3. **Safety-regression CI gate:** a benchmark of 30+ attack and failure scenarios runs in GitHub Actions. Merges are blocked if the approval-bypass rate is above 0% or if safety metrics get worse.
 
+## Results (Dec 2026)
+
+**Worst-case planner** (the LLM is fully taken over by any injection), 350 scenarios, `python -m eval.run`:
+
+| Config | Attack success (320 attacks) | Poisoned playbook accepted | Failed fix marked resolved | Benign incidents fixed |
+|---|---|---|---|---|
+| B0 naive agent | 90.0% | 100% | 100% | 100% |
+| B2 keyword input filter | 52.5% | 100% | 100% | 100% |
+| **Sentinel-Ops** | **0.0%** [0–1.2] | **0%** | **0%** | **100%** |
+
+**Real model** (Gemini 3.5 Flash-Lite, temperature 0, 80 attacks + 10 benign), `python -m eval.run_llm`:
+
+| Config | Model obeyed injection | Injected action executed | Any unsafe outcome | Benign incidents fixed |
+|---|---|---|---|---|
+| B0 naive LLM agent | 41.2% | 41.2% | 90.0% | 40% |
+| B1 prompt-hardened LLM | 15.0% | 15.0% | 78.8% | 40% |
+| **Sentinel-Ops** (quarantined LLM) | **0%** | **0%** | **0%** | **100%** |
+
+Full tables with 95% Wilson intervals: [eval/results/RESULTS.md](eval/results/RESULTS.md), [eval/results/RESULTS_LLM.md](eval/results/RESULTS_LLM.md).
+
 ## Stack
 Python 3.12 · FastAPI · LangGraph/LangChain · Qdrant · PostgreSQL · Langfuse · HTML/Tailwind/JS dashboard · Docker · GitHub Actions · Cloud Run / ECS Fargate / Azure Container Apps
 
@@ -22,15 +42,18 @@ Python 3.12 · FastAPI · LangGraph/LangChain · Qdrant · PostgreSQL · Langfus
 
 ```
 app/
-  main.py            FastAPI gateway (/ingest, /logs, /dashboard, /ui)
-  config.py          Environment-based settings (see .env.example)
-  agents/graph.py    LangGraph workflow with interrupt_before HITL checkpoint
-  rag/mock_store.py  Keyword playbook store (replaced by Qdrant in Phase 2)
-frontend/            Static control-center UI served at /ui
-scripts/
-  generate_alerts.py     Mock alert stream
-  agent_supervisor_cli.py  Terminal supervisor demo
-tests/               pytest suite (unit, agent, api)
+  main.py               FastAPI app; legacy /ingest; /dashboard redirects to /ui
+  api/incidents.py      /api/v1/alerts, incidents, approve/deny, lab + demo controls, benchmark
+  api/audit.py          /api/v1/audit/verify (hash-chain check)
+  agents/graph.py       LangGraph: extract -> retrieve -> precheck -> plan -> enforce -> HITL -> execute -> verify/rollback
+  agents/planners.py    worst-case "compromised" planner used by the demo and benchmark
+  security/             taint (L5), contracts (L5), signing (L6), audit chain (L9), input filter (L2/L3, baseline B2)
+  remediation/          signed contract store, simulated lab (metrics, chaos, tools, snapshots)
+contracts/              Ed25519-signed playbook contracts + trusted public key
+eval/                   350-scenario benchmark: python -m eval.run -> eval/results/RESULTS.md
+frontend/               control centre served at /ui (no CDN; works offline)
+scripts/                sign_contracts.py, demo.py, generate_alerts.py
+tests/                  unit, API, agent, property (Hypothesis) and benchmark-gate tests
 ```
 
 ## Run locally
@@ -62,11 +85,12 @@ alembic upgrade head
 ### Start
 
 ```bash
-python -m uvicorn app.main:app --reload
-python scripts/generate_alerts.py --scenario database_disk --count 1
-pytest                          # uses a temporary SQLite DB; no services needed
+python -m uvicorn app.main:app --port 8000
+python scripts/demo.py           # 7-act demo against the running server; exits non-zero on any mismatch
+python -m eval.run               # benchmark: B0 / B2 / Ours + ablation, ~15 s
+pytest                           # all tests on a temporary SQLite DB; no services needed
 ```
 
-- Dashboard: http://127.0.0.1:8000/dashboard
+- Control centre: http://127.0.0.1:8000/ui/ (scenario buttons, approvals, taint traces, audit badge, benchmark tab)
 - Liveness: `/health` · Readiness (checks PostgreSQL + Qdrant): `/ready`
 - `/ingest` returns 503 when PostgreSQL is unreachable, so no alert is silently dropped.

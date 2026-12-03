@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     qdrant_collection: str = "playbooks"
     embedding_provider: str = "fastembed"
 
-    llm_provider: Literal["mock", "anthropic", "openai", "ollama"] = "mock"
+    llm_provider: Literal["mock", "gemini", "anthropic", "openai", "ollama"] = "mock"
     llm_model: str = ""
     llm_api_key: SecretStr | None = None
 

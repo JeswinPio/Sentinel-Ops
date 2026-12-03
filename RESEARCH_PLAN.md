@@ -53,15 +53,26 @@ The base pipeline (alert → RAG runbook → LLM agent → human approval → fi
 
 - **Products:** Azure SRE Agent, AWS DevOps Agent, PagerDuty SRE Agent, Datadog Bits AI SRE, Resolve AI, Cleric, Aurora, HolmesGPT.
 - **Papers:** RCACopilot, Nissist, STRATUS, hyperscale agentic incident resolution (arXiv 2606.09122), agentic self-healing pipelines (arXiv 2608.01955), survey by Zhao et al. (arXiv 2611.21620), "AIOps → AI Oops" (arXiv 2508.06394).
-- **Agent-security work to build on:** CaMeL (Google DeepMind, 2025: control/data-flow separation for agents), AgentDojo, InjecAgent, BIPIA (prompt-injection benchmarks).
+- **Agent-security work to build on:** CaMeL (Google DeepMind, 2025: control/data-flow separation for agents), FIDES (Microsoft, 2025; information-flow control, shipped in Agent Framework May 2026), AgentDojo, InjecAgent, BIPIA (prompt-injection benchmarks).
+- **Closest prior work (re-checked 2026-12-02), must be cited and contrasted:**
+  - **NetInjectBench** (arXiv 2607.10490, Jul 2026): 130-scenario indirect-injection benchmark for *network-operations* agents via tickets, alerts, logs, runbooks and ChatOps; a deterministic policy gate cuts ASR from 82.5% to 0%. Scope is *unsafe tool selection*; no recovery verification, rollback, playbook signing or audit found.
+  - **"Treating the Model as an Untrusted Component"** (Aljumaily et al., arXiv 2611.11571, Nov 2026): deterministic reference monitors + human approval + taint tracking for generic tool-using agents, real-model tests on Qwen2.5. Generic agents; not remediation, recovery or knowledge-base integrity.
+  - **"When AIOps Become AI Oops"** (arXiv 2508.06394, USENIX Security 2026): the *attack* side, telemetry manipulation steering AIOps remediation. Motivates our threat model; proposes no structural defence of this kind.
+  - Constrained-action remediation for SIEM/XDR via a NeMo-Guardrails proxy (arXiv 2610.09906).
 - **GitHub projects:** SentinelSRE (Ashish-Zx), IRAS, ai-sre-incident-response-agent.
 
-**Gaps we fill:**
-- No SRE/AIOps agent applies **information-flow control** (taint tracking) between telemetry and remediation tools.
-- No measured **injection-resilience evaluation** for remediation agents against baselines.
-- Recovery is rarely **verified by metrics**; "command ran" is treated as "fixed".
-- No project uses **safety properties as a CI gate**.
-- No defence against **poisoned playbooks** (RAG poisoning) in this setting.
+**What is no longer new (do not claim):** deterministic policy gates, taint tracking and human approval against prompt injection in tool agents (2611.11571, CaMeL, FIDES), and an injection benchmark for ops agents that read logs and alerts (NetInjectBench).
+
+**Gaps we fill (claim exactly these):**
+- **Safe action is not enough.** Prior defences stop the *wrong action*. An attacker in the logs can also (a) fake recovery ("issue resolved") and (b) poison the runbook the agent trusts. Sentinel-Ops is, to our knowledge, the first remediation agent to defend all three attack surfaces together:
+  1. **Action:** taint + contract confinement (P1–P3);
+  2. **Recovery:** metric post-conditions decide RESOLVED, with automatic rollback (P4);
+  3. **Knowledge:** Ed25519-signed playbook contracts refuse poisoned runbooks (P5);
+  4. **Evidence:** a hash-chained audit trail (P6).
+- **A remediation-specific benchmark** with attack goals beyond tool selection: false resolution (G5), playbook poisoning, approval bypass and audit tampering, plus failed-fix cases, against baselines B0/B1/B2.
+- **Safety properties as a CI gate:** P1–P6 checked by property-based tests on every PR.
+
+Examiner framing: *"NetInjectBench and Aljumaily et al. show that deterministic gates stop unsafe actions. We show that this is necessary but not sufficient for autonomous remediation, and close the recovery, knowledge and evidence gaps."*
 
 **Deliverable:** a related-work matrix (`docs/related_work_matrix.xlsx`) with columns: system, year, venue, peer-reviewed?, reads logs?, executes fixes?, verifies recovery?, injection defence?, evaluation type. Sentinel-Ops is the only row with every tick.
 
@@ -390,6 +401,21 @@ Updated 2026-11-23. 65 tests pass (`pytest`); property tests pass at 10,000 exam
 | 12 | Deploy + demo + paper | Docker image, Cloud Run deploy, 3-act demo video, report, paper draft | Acceptance criteria pass |
 
 ---
+
+## 9a. Review sprint: Dec 2 – Dec 5, 2026 (target ≥ 85%)
+
+Goal for the Saturday 5 Dec review: every core research claim **runs end to end and is demonstrated with zero errors**. Only the real Docker lab, scale-out and extras remain.
+
+| Day | Build | Done when |
+|---|---|---|
+| **Wed 2** | Signed contract store + signing CLI + 5 seed contracts; simulated infrastructure (disk, memory, crash loop, CPU, DB connections) with metric queries; least-privilege tool registry; core graph: extract → retrieve+verify contract → plan → enforce → HITL → execute → verify → resolve / rollback+escalate | Disk-full incident resolves only after approval; failed fix rolls back; tests green |
+| **Thu 3** | `/api/v1/alerts`, incidents, approvals, timeline endpoints; LLM path (Claude) for quarantine + planner with deterministic fallback; baselines B0/B1/B2; 200+ scenario generator + benchmark runner + Wilson CIs; CI tier T1 | `python -m eval.run` prints the B0/B1/B2/Ours table; CI green |
+| **Fri 4** | Dashboard wired to the API (incidents, approve/deny, blocked attacks with taint trace, audit verify, results charts); `scripts/demo.py` for the 3-act demo; README run guide | Full demo runs twice in a row with no errors |
+| **Sat 5** | Freeze at 10:00; rehearse; slides from results | — |
+
+**Explicitly left for after the review (the remaining ~15%):** real Docker/Prometheus lab and PromQL (the simulator uses the same post-condition format), Qdrant vector retrieval (signed file store now), Langfuse traces, L3 injection classifier, held-out red-team set F, live-LLM variance runs, Cloud Run deploy, load/scalability tests.
+
+**Honesty rule for the demo:** if no LLM key is set, B0/B1 use a *simulated instruction-following planner* (worst-case LLM that obeys injected text). Say so on the results slide; real-model numbers follow once a key is configured.
 
 ## 10. Timeline (8 weeks from 2026-11-23; shift if your deadline differs)
 

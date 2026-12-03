@@ -64,6 +64,7 @@ class Contract(BaseModel):
 
     playbook_id: str
     version: int
+    title: str = ""
     applies_to: dict[str, Any] = {}
     preconditions: list[dict[str, Any]] = []
     allowed_actions: list[AllowedAction]

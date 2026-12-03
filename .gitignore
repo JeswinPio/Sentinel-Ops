@@ -220,3 +220,6 @@ __marimo__/
 
 # graphify knowledge-graph output (rebuild with /graphify . --update)
 graphify-out/
+
+# Contract signing private keys (public keys live in contracts/trusted_keys/)
+keys/
