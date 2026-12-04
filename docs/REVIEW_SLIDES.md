@@ -61,21 +61,22 @@ Then:
 | **Sentinel-Ops** | **0.0% (0/80)** | **10/10** |
 
 ## 9. Engineering
-- 91 automated tests and property tests.
+- 95 automated tests and property tests.
 - A CI safety gate on GitHub.
 - PostgreSQL, FastAPI and LangGraph.
 - The demo runs fully offline.
+- **Real lab (Docker):** a real disk fault on a Postgres container; Prometheus scrapes it; Alertmanager sends it to an authenticated webhook; the incident waits for approval; the fix is a real `find -delete` in the container; PromQL measures it fixed. About 2 s from fault to alert, about 2 s from approval to verified.
 
 ## 10. Limits and next steps
 - **Limits, honestly stated:**
-  - the lab is simulated;
+  - only the Postgres disk path is real; the other faults and tools are simulated;
+  - the benchmark runs on the simulator, for reproducibility;
   - the benchmark assumes a worst-case planner;
   - the real-model run is one model at temperature 0.
 - **Next:**
-  - a Docker and Prometheus lab;
+  - make the other faults real (memory, nginx config, CPU, connections);
   - Qdrant retrieval;
   - Langfuse traces;
-  - signed webhooks;
   - a hidden red-team set written by classmates;
   - Cloud Run deployment;
   - the paper.

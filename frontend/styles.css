@@ -102,6 +102,7 @@ button.chip:hover { border-color: var(--color-ink-2); }
 .scenario .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-mint); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
 .scenario.running small::after { content: " (" attr(data-step) ")"; color: var(--color-mint); }
 .scenario:disabled { cursor: progress; }
+.scenario.real { display: none; } [data-lab="docker"] .scenario.real { display: grid; }
 .scenario:disabled:not(.running) { opacity: 0.5; cursor: not-allowed; }
 /* Reset stands apart from everything else, so it is never hit on the way to a scenario. */
 .quiet { width: 100%; margin-top: var(--space-xl); border: var(--rule-hair) solid var(--color-rule); background: transparent; color: var(--color-ink-2); font: 600 var(--text-md) var(--font-display); min-height: 40px; border-radius: var(--radius-control); transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }

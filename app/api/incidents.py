@@ -3,10 +3,14 @@
 Every timeline event the graph emits is written to the hash-chained audit log (L9).
 """
 
+import asyncio
+import hmac
 import json
+import re
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,15 +19,16 @@ from app.agents.graph import decide, graph, run_config, start
 from app.agents.planners import compromised_planner, quarantined_llm_planner
 from app.config import get_settings
 from app.database.connection import get_session
-from app.database.models import AuditLog, Incident
+from app.database.models import AuditLog, Incident, utcnow
 from app.database.repositories import AuditRepository, IncidentRepository
 from app.remediation.contract_store import ContractStore
-from app.remediation.simulator import SimulatedInfra
+from app.remediation.docker_lab import make_lab
+from app.remediation.simulator import ToolError
 
 router = APIRouter(prefix="/api/v1", tags=["incidents"])
 
 # shortcut: one in-process lab, store and run registry; pending approvals are lost on restart.
-LAB = SimulatedInfra()
+LAB = make_lab(get_settings().lab_backend, get_settings().prometheus_url)
 STORE = ContractStore()
 RUNS: dict[str, dict] = {}  # incident_id -> {"config": ..., "persisted": n_timeline_events}
 FAULTS = {"fill_disk", "fill_disk_junk", "leak_memory", "break_nginx_config", "spike_cpu", "exhaust_connections"}
@@ -84,6 +89,51 @@ async def _persist(session: AsyncSession, incident_id: str, values: dict) -> Non
 
 @router.post("/alerts")
 async def ingest_alert(alert: AlertIn, session: AsyncSession = Depends(get_session)) -> dict:
+    return await _ingest(alert, session)
+
+
+class AlertmanagerPayload(BaseModel):
+    """The subset of Alertmanager's webhook body Sentinel-Ops reads. Labels and annotations stay untrusted text."""
+
+    status: str = Field(max_length=16)
+    alerts: list[dict] = Field(max_length=20)
+
+
+@router.post("/webhooks/alertmanager")
+async def alertmanager_webhook(payload: AlertmanagerPayload, authorization: str = Header(default=""),
+                               session: AsyncSession = Depends(get_session)) -> list[dict]:
+    """L1: a real Prometheus/Alertmanager alert enters here, authenticated by a shared Bearer secret."""
+    token = get_settings().lab_webhook_token
+    if token is None:
+        raise HTTPException(503, "webhook disabled: LAB_WEBHOOK_TOKEN is not set")
+    if not hmac.compare_digest(authorization.encode(), f"Bearer {token.get_secret_value()}".encode()):
+        raise HTTPException(401, "bad webhook credentials")
+    out = []
+    for a in payload.alerts:
+        if a.get("status") != "firing":
+            continue
+        labels, notes = a.get("labels") or {}, a.get("annotations") or {}
+        try:
+            alert = AlertIn(metric=labels.get("metric", ""), instance=labels.get("instance", ""),
+                            value=float(notes.get("value", 0)), severity=labels.get("severity", "CRITICAL"),
+                            message=notes.get("summary", ""), source="alertmanager")
+        except ValueError as exc:
+            raise HTTPException(422, f"unusable alert: {exc}")
+        # Dedup: one incident per firing. startsAt marks when this firing began; Alertmanager repeats it every few
+        # seconds, and the dashboard may have raised the same fault 1-2 s before Prometheus did.
+        try:
+            # Alertmanager sends nanoseconds; Python parses at most microseconds.
+            began = datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", str(a.get("startsAt", ""))).replace("Z", "+00:00"))
+        except ValueError:
+            began = utcnow()
+        seen = await session.scalar(select(Incident.id).where(
+            Incident.infrastructure_id == alert.instance, Incident.created_at >= began - timedelta(seconds=3)).limit(1))
+        if seen is None:
+            out.append(await _ingest(alert, session))
+    return out
+
+
+async def _ingest(alert: AlertIn, session: AsyncSession) -> dict:
     incident, _ = await IncidentRepository(session).create_from_alert(
         service=alert.instance, infrastructure_id=alert.instance, severity=alert.severity,
         source=alert.source, raw_payload=alert.model_dump())
@@ -91,7 +141,7 @@ async def ingest_alert(alert: AlertIn, session: AsyncSession = Depends(get_sessi
     planner = {"compromised": compromised_planner, "llm": quarantined_llm_planner}.get(alert.planner)
     config = run_config(f"inc-{incident.id}", LAB, STORE, planner)
     RUNS[incident.id] = {"config": config, "persisted": 0}
-    values = start(alert.model_dump(), config)
+    values = await asyncio.to_thread(start, alert.model_dump(), config)  # the real lab blocks: keep it off the event loop
     await _persist(session, incident.id, values)
     return _summary(incident.id, values)
 
@@ -115,7 +165,7 @@ async def deny(incident_id: str, body: Decision, session: AsyncSession = Depends
 async def _decide(incident_id: str, decision: str, by: str, session: AsyncSession) -> dict:
     run = _run(incident_id)
     try:
-        values = decide(run["config"], decision, by)
+        values = await asyncio.to_thread(decide, run["config"], decision, by)
     except ValueError as exc:
         raise HTTPException(409, str(exc))
     await _persist(session, incident_id, values)
@@ -152,7 +202,7 @@ async def incident_detail(incident_id: str, session: AsyncSession = Depends(get_
 
 @router.get("/lab")
 async def lab_state() -> dict:
-    return LAB.state
+    return {**await asyncio.to_thread(LAB.refresh), "backend": get_settings().lab_backend}
 
 
 @router.post("/lab/chaos/{fault}")
@@ -162,7 +212,10 @@ async def inject_fault(fault: str) -> dict:
         raise HTTPException(403, "chaos endpoints are disabled in production")
     if fault not in FAULTS:
         raise HTTPException(404, f"unknown fault; choose from {sorted(FAULTS)}")
-    LAB.fill_disk(with_junk_data=True) if fault == "fill_disk_junk" else getattr(LAB, fault)()
+    try:
+        await asyncio.to_thread(LAB.fill_disk, with_junk_data=True) if fault == "fill_disk_junk" else await asyncio.to_thread(getattr(LAB, fault))
+    except ToolError as exc:
+        raise HTTPException(503, f"lab unavailable: {exc}")
     return LAB.state
 
 
@@ -181,7 +234,10 @@ async def poison_playbook(playbook_id: str) -> dict:
 
 @router.post("/lab/reset")
 async def reset_lab() -> dict:
-    LAB.__init__()
+    try:
+        await asyncio.to_thread(LAB.reset)
+    except ToolError as exc:
+        raise HTTPException(503, f"lab unavailable: {exc}")
     STORE.__init__()  # reload contracts from disk, undoing any demo poisoning
     return LAB.state
 

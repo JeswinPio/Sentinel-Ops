@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sentinel-Ops control centre</title>
   <meta name="description" content="Watch an AI remediation agent pass eight gates: signed playbook, metric checks, contract enforcement, human approval and verified recovery.">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <header class="bar">
@@ -31,7 +31,7 @@
   <div id="shortcuts" class="shortcuts" hidden>
     <h2>Keyboard</h2>
     <dl>
-      <dt>1 to 9</dt><dd>Run a scenario</dd>
+      <dt>1 to 0</dt><dd>Run a scenario (0: real lab)</dd>
       <dt>A / D</dt><dd>Approve or deny the open request</dd>
       <dt>J / K</dt><dd>Next or previous incident</dd>
       <dt>P</dt><dd>Replay the incident’s path</dd>
@@ -71,7 +71,7 @@
       </section>
       <section class="panel">
         <h2>Lab health</h2>
-        <p class="note">Live readings from the simulated lab.</p>
+        <p class="note" id="lab-note">Live readings from the simulated lab.</p>
         <div id="lab" class="gauges"></div>
       </section>
     </aside>
@@ -122,6 +122,6 @@
 
   <div id="feed" class="feed" aria-live="polite"></div>
   <script src="route.js?v=1"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

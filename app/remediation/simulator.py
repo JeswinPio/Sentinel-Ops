@@ -32,11 +32,17 @@ class SimulatedInfra:
             raise ToolError(f"unsupported or unknown metric selector {promql!r}")
         return float(self.state[m[2]][m[1]])
 
-    def check(self, condition: dict) -> dict:
-        """Evaluates one pre/post-condition {promql, op, value} -> {ok, observed, ...}."""
+    def check(self, condition: dict, wait: bool = False) -> dict:
+        """Evaluates one pre/post-condition {promql, op, value} -> {ok, observed, ...}. wait only matters on a real lab."""
         observed = self.query(condition["promql"])
         ok = _OPS[condition["op"]](observed, float(condition["value"]))
         return {"promql": condition["promql"], "op": condition["op"], "value": condition["value"], "observed": observed, "ok": ok}
+
+    def reset(self) -> None:
+        self.__init__()
+
+    def refresh(self) -> dict:
+        return self.state
 
     # ---- chaos (what the lab's chaos scripts will do for real) ------------------------------------
     def fill_disk(self, *, with_junk_data: bool = False) -> None:

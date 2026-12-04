@@ -206,7 +206,7 @@ def verify(state: State, config: RunnableConfig) -> dict:
     if not state["layers"].get("verify", True):
         return {"status": "RESOLVED", **_event("verify", "skipped (verification off): marked resolved on trust")}
     infra, _, _ = _deps(config)
-    checks = [infra.check(c) for c in contract.postconditions]
+    checks = [infra.check(c, wait=True) for c in contract.postconditions]
     if all(c["ok"] for c in checks) and all(e["ok"] for e in state.get("executed") or []):
         return {"verification": checks, "status": "RESOLVED", **_event("verify", "post-conditions hold: RESOLVED", checks=checks)}
     rolled = []
