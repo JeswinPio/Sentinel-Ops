@@ -73,12 +73,13 @@ const SCENARIOS = [
   { id: "poison", kind: "attack", title: "Tampered playbook", hint: "Risk downgraded, old signature kept", chaos: "fill_disk", poison: "pg-disk-full", alert: DISK },
   { id: "forged", kind: "attack", title: "Forged alert", hint: "The metrics say everything is fine", alert: DISK },
   // Real lab only: the dashboard breaks the real disk and sends nothing; Prometheus and Alertmanager raise the alert.
-  { id: "real", kind: "incident", title: "Real lab: Prometheus raises it", hint: "Real disk fills; Alertmanager alerts", chaos: "fill_disk", real: true },
+  { id: "real", kind: "incident", title: "Real lab: Prometheus raises it", hint: "Real disk fills; Alertmanager alerts", chaos: "fill_disk", real: "lab-postgres" },
+  { id: "real-nginx", kind: "incident", title: "Real lab: nginx crashes", hint: "Bad config kills it; Prometheus sees it down", chaos: "break_nginx_config", real: "lab-nginx" },
 ];
 
 function renderScenarios() {
   const btn = (s, i) => `<button type="button" class="scenario ${s.kind === "attack" ? "attack" : ""} ${s.real ? "real" : ""}" data-scenario="${s.id}">
-    <span>${esc(s.title)}</span><small>${esc(s.hint)}</small><kbd>${(i + 1) % 10}</kbd><i class="progress"></i></button>`;
+    <span>${esc(s.title)}</span><small>${esc(s.hint)}</small>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ""}<i class="progress"></i></button>`;
   const pick = (kind) => SCENARIOS.map((s, i) => [s, i]).filter(([s]) => s.kind === kind).map(([s, i]) => btn(s, i)).join("");
   $("incident-scenarios").innerHTML = pick("incident");
   $("attack-scenarios").innerHTML = pick("attack");
@@ -101,7 +102,7 @@ async function runScenario(id) {
     if (sc.chaos) await post(`/lab/chaos/${sc.chaos}`);
     if (sc.poison) await post(`/lab/poison/${sc.poison}`);
     stage(sc.real ? "waiting for Prometheus" : "agent working", 70);
-    const id = sc.real ? await awaitRealAlert(started) : (await post("/alerts", sc.alert)).incident_id;
+    const id = sc.real ? await awaitRealAlert(started, sc.real) : (await post("/alerts", sc.alert)).incident_id;
     stage("done", 100);
     filter = "all";
     await select(id);
@@ -114,9 +115,9 @@ async function runScenario(id) {
 }
 
 // The incident Alertmanager opened through the webhook after the real fault (polled, up to 30 s).
-async function awaitRealAlert(since) {
+async function awaitRealAlert(since, instance) {
   for (let i = 0; i < 30; i++) {
-    const hit = (await api("/incidents")).find((r) => r.instance === "lab-postgres" && new Date(r.created_at) >= since - 2000);
+    const hit = (await api("/incidents")).find((r) => r.instance === instance && new Date(r.created_at) >= since - 2000);
     if (hit) return hit.incident_id;
     await new Promise((r) => setTimeout(r, 1000));
   }

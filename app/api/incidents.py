@@ -6,8 +6,7 @@ Every timeline event the graph emits is written to the hash-chained audit log (L
 import asyncio
 import hmac
 import json
-import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -31,6 +30,7 @@ router = APIRouter(prefix="/api/v1", tags=["incidents"])
 LAB = make_lab(get_settings().lab_backend, get_settings().prometheus_url)
 STORE = ContractStore()
 RUNS: dict[str, dict] = {}  # incident_id -> {"config": ..., "persisted": n_timeline_events}
+FIRINGS: set[tuple[str, str]] = set()  # (instance, startsAt) already turned into an incident; lost on restart
 FAULTS = {"fill_disk", "fill_disk_junk", "leak_memory", "break_nginx_config", "spike_cpu", "exhaust_connections"}
 
 
@@ -119,16 +119,16 @@ async def alertmanager_webhook(payload: AlertmanagerPayload, authorization: str 
                             message=notes.get("summary", ""), source="alertmanager")
         except ValueError as exc:
             raise HTTPException(422, f"unusable alert: {exc}")
-        # Dedup: one incident per firing. startsAt marks when this firing began; Alertmanager repeats it every few
-        # seconds, and the dashboard may have raised the same fault 1-2 s before Prometheus did.
-        try:
-            # Alertmanager sends nanoseconds; Python parses at most microseconds.
-            began = datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", str(a.get("startsAt", ""))).replace("Z", "+00:00"))
-        except ValueError:
-            began = utcnow()
-        seen = await session.scalar(select(Incident.id).where(
-            Incident.infrastructure_id == alert.instance, Incident.created_at >= began - timedelta(seconds=3)).limit(1))
-        if seen is None:
+        # Dedup, one incident per firing. Alertmanager repeats a firing with the same startsAt, so the pair is the key;
+        # startsAt is never compared with our clock (Docker's VM clock can drift seconds from the host's). The window
+        # catches the dashboard having raised the same fault moments before Prometheus did.
+        firing = (alert.instance, str(a.get("startsAt", "")))
+        recent = await session.scalar(select(Incident.id).where(
+            Incident.infrastructure_id == alert.instance, Incident.created_at >= utcnow() - timedelta(seconds=5)).limit(1))
+        if firing in FIRINGS:
+            continue
+        FIRINGS.add(firing)  # remembered even when skipped, so its later repeats stay skipped
+        if recent is None:
             out.append(await _ingest(alert, session))
     return out
 

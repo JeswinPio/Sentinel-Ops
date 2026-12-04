@@ -9,3 +9,6 @@ scrape_configs:
     honor_labels: true   # keep instance="lab-postgres" from the exporter
     fallback_scrape_protocol: PrometheusText0.0.4   # nginx serves the file as octet-stream
     static_configs: [ { targets: [ "lab-disk-exporter:80" ] } ]
+  - job_name: lab-nginx   # only up{} matters: 1 while nginx serves /metrics, 0 when it is down
+    fallback_scrape_protocol: PrometheusText0.0.4
+    static_configs: [ { targets: [ "lab-nginx-net:80" ], labels: { instance: lab-nginx } } ]

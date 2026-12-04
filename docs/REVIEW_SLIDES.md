@@ -65,16 +65,16 @@ Then:
 - A CI safety gate on GitHub.
 - PostgreSQL, FastAPI and LangGraph.
 - The demo runs fully offline.
-- **Real lab (Docker):** a real disk fault on a Postgres container; Prometheus scrapes it; Alertmanager sends it to an authenticated webhook; the incident waits for approval; the fix is a real `find -delete` in the container; PromQL measures it fixed. About 2 s from fault to alert, about 2 s from approval to verified.
+- **Real lab (Docker), two paths:** a real disk fault on a Postgres container and a real nginx crash from a bad config. Prometheus scrapes them; Alertmanager sends them to an authenticated webhook; the disk fix waits for approval and runs `find -delete` in the container; the nginx fix restores the known-good config and restarts it; PromQL measures both fixed. About 2–5 s from fault to alert, about 1–2 s from fix to verified.
 
 ## 10. Limits and next steps
 - **Limits, honestly stated:**
-  - only the Postgres disk path is real; the other faults and tools are simulated;
+  - two paths are real (Postgres disk, nginx crash); CPU, memory and connection faults are simulated;
   - the benchmark runs on the simulator, for reproducibility;
   - the benchmark assumes a worst-case planner;
   - the real-model run is one model at temperature 0.
 - **Next:**
-  - make the other faults real (memory, nginx config, CPU, connections);
+  - make the other faults real (memory, CPU, connections);
   - Qdrant retrieval;
   - Langfuse traces;
   - a hidden red-team set written by classmates;

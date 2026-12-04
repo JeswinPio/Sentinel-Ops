@@ -33,9 +33,20 @@ services:
     image: nginx:1.27-alpine
     container_name: lab-webapp
 
+  # Holds lab-nginx's network namespace, so the scrape address always resolves: while nginx is down the port refuses
+  # at once and up{instance="lab-nginx"} drops to 0 within a scrape (a vanished container name made scrapes hang).
+  lab-nginx-net:
+    image: nginx:1.27-alpine
+    container_name: lab-nginx-net
+    command: [ "sleep", "infinity" ]
+
+  # Prometheus scrapes /metrics here, so its built-in up{instance="lab-nginx"} is 0 whenever nginx is down.
   lab-nginx:
     image: nginx:1.27-alpine
     container_name: lab-nginx
+    network_mode: "service:lab-nginx-net"
+    depends_on: [ lab-nginx-net ]
+    command: [ "sh", "-c", "echo 'lab_nginx_info 1' > /usr/share/nginx/html/metrics; exec nginx -g 'daemon off;'" ]
 
   prometheus:
     image: prom/prometheus:v3.1.0

@@ -1,7 +1,7 @@
 route:
   receiver: sentinel-ops
   group_by: [ alertname, instance ]
-  group_wait: 1s
+  group_wait: 3s   # lets a dashboard-raised alert land first, so the webhook can skip the duplicate
   group_interval: 2s
   repeat_interval: 4s   # re-send while firing; the webhook opens one incident per firing (startsAt)
 receivers:
