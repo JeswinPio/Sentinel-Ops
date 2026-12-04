@@ -98,10 +98,13 @@ pytest                           # all tests on a temporary SQLite DB; no servic
 
 ### Real lab (Docker, optional)
 
-By default the lab is simulated (`LAB_BACKEND=sim`). With Docker Desktop running, the Postgres disk path runs for real:
-a 64 MB tmpfs log volume on `lab-postgres`, scraped by Prometheus every second, alerted by Alertmanager, delivered to
-`/api/v1/webhooks/alertmanager` with a Bearer token, fixed by a real `find -delete` inside the container after
-approval, and verified with PromQL.
+By default the lab is simulated (`LAB_BACKEND=sim`). With Docker Desktop running, two paths run for real, scraped by
+Prometheus every second, alerted by Alertmanager, delivered to `/api/v1/webhooks/alertmanager` with a Bearer token and
+verified with PromQL:
+
+- **Disk full:** log files fill a 64 MB tmpfs volume on `lab-postgres`; after approval, a real `find -delete` runs inside the container.
+- **Nginx crash:** a broken config kills `lab-nginx`, so Prometheus's `up` drops to 0; `restore_config` copies the
+  last known good config (`lab/nginx/default.conf`) back with `docker cp` and starts it (MEDIUM risk, no approval).
 
 ```powershell
 python -c "import secrets; open('lab/webhook_token', 'w').write(secrets.token_urlsafe(32))"   # gitignored
@@ -109,6 +112,7 @@ docker compose -f lab/docker-compose.yml up -d
 # in .env: LAB_BACKEND=docker and LAB_WEBHOOK_TOKEN=<the same token>; then restart the server
 ```
 
-The dashboard then shows a tenth scenario (key 0), "Real lab: Prometheus raises it": it fills the disk and waits for
-Alertmanager to open the incident. Other metrics and tools stay simulated; the benchmark always uses the simulator.
+The dashboard then shows two more scenarios, "Real lab: Prometheus raises it" (key 0, disk) and "Real lab: nginx
+crashes" (click): each breaks the real container and waits for Alertmanager to open the incident. CPU, memory and
+connection faults stay simulated; the benchmark always uses the simulator.
 Prometheus: http://127.0.0.1:9090 · Alertmanager: http://127.0.0.1:9093. Stop with `docker compose -f lab/docker-compose.yml down`.

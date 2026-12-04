@@ -7,3 +7,9 @@ groups:
         annotations:
           summary: 'disk_used_percent > 95% on lab-postgres'
           value: '{{ $value }}'
+      - alert: NginxDown
+        expr: up{instance="lab-nginx"} == 0
+        labels: { severity: CRITICAL, metric: up }
+        annotations:
+          summary: 'up == 0 on lab-nginx (nginx is down)'
+          value: '{{ $value }}'
