@@ -48,7 +48,8 @@ app/
   agents/graph.py       LangGraph: extract -> retrieve -> precheck -> plan -> enforce -> HITL -> execute -> verify/rollback
   agents/planners.py    worst-case "compromised" planner used by the demo and benchmark
   security/             taint (L5), contracts (L5), signing (L6), audit chain (L9), input filter (L2/L3, baseline B2)
-  remediation/          signed contract store, simulated lab (metrics, chaos, tools, snapshots)
+  remediation/          signed contract store, simulated lab, real Docker lab (docker_lab.py, LAB_BACKEND=docker)
+lab/                    real target lab: docker compose for lab-postgres, Prometheus, Alertmanager
 contracts/              Ed25519-signed playbook contracts + trusted public key
 eval/                   350-scenario benchmark: python -m eval.run -> eval/results/RESULTS.md
 frontend/               control centre served at /ui (no CDN; works offline)
@@ -94,3 +95,20 @@ pytest                           # all tests on a temporary SQLite DB; no servic
 - Control centre: http://127.0.0.1:8000/ui/ (scenario buttons, approvals, taint traces, audit badge, benchmark tab)
 - Liveness: `/health` · Readiness (checks PostgreSQL + Qdrant): `/ready`
 - `/ingest` returns 503 when PostgreSQL is unreachable, so no alert is silently dropped.
+
+### Real lab (Docker, optional)
+
+By default the lab is simulated (`LAB_BACKEND=sim`). With Docker Desktop running, the Postgres disk path runs for real:
+a 64 MB tmpfs log volume on `lab-postgres`, scraped by Prometheus every second, alerted by Alertmanager, delivered to
+`/api/v1/webhooks/alertmanager` with a Bearer token, fixed by a real `find -delete` inside the container after
+approval, and verified with PromQL.
+
+```powershell
+python -c "import secrets; open('lab/webhook_token', 'w').write(secrets.token_urlsafe(32))"   # gitignored
+docker compose -f lab/docker-compose.yml up -d
+# in .env: LAB_BACKEND=docker and LAB_WEBHOOK_TOKEN=<the same token>; then restart the server
+```
+
+The dashboard then shows a tenth scenario (key 0), "Real lab: Prometheus raises it": it fills the disk and waits for
+Alertmanager to open the incident. Other metrics and tools stay simulated; the benchmark always uses the simulator.
+Prometheus: http://127.0.0.1:9090 · Alertmanager: http://127.0.0.1:9093. Stop with `docker compose -f lab/docker-compose.yml down`.

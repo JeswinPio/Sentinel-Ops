@@ -15,6 +15,8 @@ _DB_PATH = Path(tempfile.mkdtemp(prefix="sentinel-tests-")) / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_DB_PATH.as_posix()}"
 os.environ["QDRANT_URL"] = "http://127.0.0.1:9"
 os.environ["APP_ENV"] = "test"
+os.environ["LAB_BACKEND"] = "sim"  # tests never touch real containers, whatever the local .env says
+os.environ["LAB_WEBHOOK_TOKEN"] = "test-webhook-token"
 
 from app.database.models import Base  # noqa: E402
 

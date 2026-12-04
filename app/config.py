@@ -40,6 +40,12 @@ class Settings(BaseSettings):
 
     jwt_secret: SecretStr | None = None
 
+    # sim: in-memory lab (benchmark, tests). docker: real containers + Prometheus for the Postgres disk path.
+    lab_backend: Literal["sim", "docker"] = "sim"
+    prometheus_url: str = "http://127.0.0.1:9090"
+    # Shared secret Alertmanager sends as a Bearer token; the webhook is disabled while it is unset.
+    lab_webhook_token: SecretStr | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

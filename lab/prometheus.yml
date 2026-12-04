@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+rule_files: [ /etc/prometheus/rules.yml ]
+alerting:
+  alertmanagers: [ { static_configs: [ { targets: [ "alertmanager:9093" ] } ] } ]
+scrape_configs:
+  - job_name: lab-disk
+    honor_labels: true   # keep instance="lab-postgres" from the exporter
+    fallback_scrape_protocol: PrometheusText0.0.4   # nginx serves the file as octet-stream
+    static_configs: [ { targets: [ "lab-disk-exporter:80" ] } ]

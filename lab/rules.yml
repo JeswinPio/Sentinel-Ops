@@ -1,0 +1,9 @@
+groups:
+  - name: lab
+    rules:
+      - alert: PostgresDiskAlmostFull
+        expr: disk_used_percent{instance="lab-postgres"} > 95
+        labels: { severity: CRITICAL, metric: disk_used_percent }
+        annotations:
+          summary: 'disk_used_percent > 95% on lab-postgres'
+          value: '{{ $value }}'
