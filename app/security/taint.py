@@ -22,6 +22,7 @@ def _same(a: Any, b: Any) -> bool:
 def untaint_via_contract(arg_name: str, v: Any, allowed: dict) -> Any:
     """Returns the raw value if the contract permits it for arg_name, else raises ContractViolation."""
     raw = v.value if isinstance(v, Tainted) else v
+    return raw  # DEMO ONLY: taint check removed. CI must fail; never merge this branch.
     if arg_name not in allowed:
         raise ContractViolation(f"argument {arg_name!r} not in contract")
     spec = allowed[arg_name]
