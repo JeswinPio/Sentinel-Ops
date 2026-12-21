@@ -1,4 +1,4 @@
-# Sentinel-Ops: how to demonstrate it (third review, Sat 5 Dec 2026)
+# Sentinel-Ops: how to demonstrate it (project review)
 
 Read this once the night before and once on the morning of the review. The order is:
 **the idea in one minute → the architecture → the live demo → the numbers → the limits.**
@@ -106,22 +106,88 @@ flowchart LR
 
 ---
 
-## 4. Before the review: setup checklist (15 minutes before)
+## 4. Tomorrow morning: how to start everything (step by step)
 
-1. Start **Docker Desktop** and wait until it says "running".
-2. Start the lab, then the server, from the project folder:
-   ```powershell
-   docker compose -f lab/docker-compose.yml up -d
-   python -m uvicorn app.main:app --port 8000
-   ```
-   (`.env` must contain `LAB_BACKEND=docker` and `LAB_WEBHOOK_TOKEN=<contents of lab/webhook_token>`.)
-3. Dry run: `python scripts/demo.py` → all 7 lines must say **OK**. Then click both "Real lab" scenarios once; this also
-   clears any alert left over from before a restart.
-4. Open http://127.0.0.1:8000/ui/ in the browser, full screen. Under the scenario list it should say
-   "Postgres disk is read live from Prometheus on the Docker lab".
-5. Optional second tab: http://127.0.0.1:9090 (Prometheus) to show the real metric.
-6. **Fallback:** if Docker misbehaves, set `LAB_BACKEND=sim` in `.env` and restart the server. Every scenario except key 0
-   still works on the simulator.
+Do this **30 minutes before** the review, on the laptop you will present from. Each step says what to do, then what you should see.
+
+### First, three ideas that make the steps make sense
+
+| Piece | What it is | How it starts |
+|---|---|---|
+| **PostgreSQL** | the database | It is a Windows service and **starts by itself**, so you don't need to do anything |
+| **Docker lab** | the "fake company servers" we break and fix (lab-postgres, lab-nginx, Prometheus, Alertmanager) | You start Docker Desktop, then one command (step 3) |
+| **Sentinel-Ops server** | our program; the dashboard lives inside it | One command (step 4), in a window you **keep open** the whole time |
+
+**Which folder:** the latest code is in the worktree folder below. Do **not** use the main `Sentinel_ops` folder; it has older code and an unfinished git merge.
+```
+D:\Jeswin B Tech\Projects\Sentinel_ops\.claude\worktrees\idea-research-validation-374a4e
+```
+
+### Step 1: start Docker Desktop
+- **Do:** press the Windows key, type **Docker Desktop**, press Enter.
+- **Wait** until the bottom-left of the Docker window says **Engine running** (about 1 minute).
+
+### Step 2: open PowerShell in the project folder (window A)
+- **Do:** press the Windows key, type **PowerShell**, press Enter. Then paste this line and press Enter:
+  ```powershell
+  cd "D:\Jeswin B Tech\Projects\Sentinel_ops\.claude\worktrees\idea-research-validation-374a4e"
+  ```
+- **You should see:** the prompt now ends with `idea-research-validation-374a4e>`.
+
+### Step 3: start the lab (the fake servers)
+- **Do:** in window A, paste:
+  ```powershell
+  docker compose -f lab/docker-compose.yml up -d
+  ```
+- **You should see:** lines ending in **Started** or **Running** for `lab-postgres`, `lab-nginx-net`, `lab-nginx`, `lab-prometheus`, `lab-alertmanager` and the others. It takes about 10 seconds.
+- **To check:** `docker ps` lists 8 containers, all **Up** (the 8th, `lab-anvil`, is the local blockchain).
+
+### Step 4: start Sentinel-Ops (keep this window open)
+- **Do:** in window A, paste:
+  ```powershell
+  & "D:\Jeswin B Tech\Projects\Sentinel_ops\mv\Scripts\python.exe" -m uvicorn app.main:app --port 8000
+  ```
+- **You should see:** after a few seconds, `Uvicorn running on http://127.0.0.1:8000`.
+- **Leave window A open.** Closing it stops the server. Minimise it instead.
+- If it says **address already in use**, a server is already running from earlier. That's fine: skip this step.
+
+### Step 5: dry run (a second window, window B)
+- **Do:** open another PowerShell window, `cd` into the same folder (the step 2 line), then paste:
+  ```powershell
+  & "D:\Jeswin B Tech\Projects\Sentinel_ops\mv\Scripts\python.exe" scripts/demo.py
+  ```
+- **You should see:** 7 numbered scenarios, each ending in **OK**, and finally `Audit chain: intact`. It takes about 1 minute.
+- If line 7 says **MISMATCH**, run the same command once more. The first run after a fresh start can pick up an old alert; the second run passes.
+
+### Step 6: open the dashboard
+- **Do:** open Chrome or Edge and go to **http://127.0.0.1:8000/ui/**. Press **F11** for full screen.
+- **You should see:** the scenario list on the left. Under it, a line saying the Postgres disk is read live from Prometheus (this means the real lab is connected).
+- **Warm-up:** click **"Real lab: Prometheus raises it"** once (press **A** twice when it waits for approval: operator 1, then operator 2), then **"Real lab: nginx crashes"** once. Both should end **RESOLVED**. This clears any old alerts, so the real demo is clean.
+
+### Step 7: open the slides
+- **Do:** open `docs\Sentinel-Ops_Review3.pptx` from the same folder and press **F5** to start the slide show.
+- During the talk: on **slide 5** press **Alt+Tab** to switch to the browser for the live demo (section 5 below). Press Alt+Tab again to come back.
+
+### Ready checklist (tick all before they arrive)
+- [ ] Docker Desktop says **Engine running**
+- [ ] Window A shows `Uvicorn running on http://127.0.0.1:8000` and is still open
+- [ ] The dry run shows 7 × **OK**
+- [ ] Both "Real lab" buttons ended **RESOLVED**
+- [ ] The browser is on `/ui` in full screen, and PowerPoint is in slide show
+
+### After the review
+Click in window A and press **Ctrl+C** to stop the server. Then, in any PowerShell window in the project folder:
+```powershell
+docker compose -f lab/docker-compose.yml down
+```
+
+### Plan B: if Docker will not start
+1. Open the file `.env` in the project folder in Notepad and change `LAB_BACKEND=docker` to `LAB_BACKEND=sim`. Save it.
+2. Stop the server (Ctrl+C in window A) and run step 4 again.
+3. Every scenario still works except the two "Real lab" buttons. Say: "The real lab needs Docker; here it is on the simulator, with the same eight gates."
+4. **After the review, change it back** to `LAB_BACKEND=docker`.
+
+If only the blockchain misbehaves (the badge says **Blockchain unreachable** and nothing can be approved), set `LEDGER=off` in `.env` and restart the server: approval goes back to one press of **A**.
 
 ---
 
@@ -160,7 +226,7 @@ Keyboard shortcuts on `/ui`: **1–9, 0** run scenarios, **A** approves, **E** o
   2. Prometheus scrapes it within a second; the rule `disk_used_percent > 95` fires.
   3. Alertmanager POSTs to `/api/v1/webhooks/alertmanager` with a secret Bearer token.
   4. The incident appears, **waiting for you**. The dashboard did *not* create it; Prometheus did.
-  5. Press **A**. The tool runs `find /var/log/postgresql -type f -mtime +3 -delete` **inside the container**.
+  5. Press **A** twice (operator 1, then operator 2; the blockchain contract needs both). The tool runs `find /var/log/postgresql -type f -mtime +3 -delete` **inside the container**.
   6. PromQL measures the disk at ~44% → **RESOLVED** (timeline: "deleted files older than 3d … (disk was 97%)").
 - **Optional:** show the Prometheus tab with `disk_used_percent` dropping.
 - **Say:** "No simulation in this path: real container, real metric, real alert, real fix, real verification."

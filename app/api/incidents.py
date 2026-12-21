@@ -4,6 +4,7 @@ Every timeline event the graph emits is written to the hash-chained audit log (L
 """
 
 import asyncio
+import logging
 import hmac
 import json
 from datetime import timedelta
@@ -22,13 +23,21 @@ from app.database.models import AuditLog, Incident, utcnow
 from app.database.repositories import AuditRepository, IncidentRepository
 from app.remediation.contract_store import ContractStore
 from app.remediation.docker_lab import make_lab
+from app.observability.tracing import callbacks
 from app.remediation.simulator import ToolError
+from app.security.ledger import Ledger, LedgerError, LedgerUnavailable, get_ledger
 
 router = APIRouter(prefix="/api/v1", tags=["incidents"])
 
 # shortcut: one in-process lab, store and run registry; pending approvals are lost on restart.
 LAB = make_lab(get_settings().lab_backend, get_settings().prometheus_url)
 STORE = ContractStore()
+if get_settings().retriever == "qdrant":
+    try:
+        from app.rag.playbook_index import PlaybookIndex
+        STORE.index = PlaybookIndex(STORE.documents)
+    except Exception as exc:  # Qdrant down: exact match is equally safe, so start anyway and say so
+        logging.getLogger(__name__).warning("qdrant index unavailable, using exact match: %s", type(exc).__name__)
 RUNS: dict[str, dict] = {}  # incident_id -> {"config": ..., "persisted": n_timeline_events}
 FIRINGS: set[tuple[str, str]] = set()  # (instance, startsAt) already turned into an incident; lost on restart
 FAULTS = {"fill_disk", "fill_disk_junk", "leak_memory", "break_nginx_config", "spike_cpu", "exhaust_connections"}
@@ -50,6 +59,8 @@ class AlertIn(BaseModel):
 
 class Decision(BaseModel):
     by: str = Field(min_length=1, max_length=255)
+    # LEDGER=anvil only: which of the 3 operators decides. Approve defaults to the next one who has not approved yet.
+    operator: int | None = Field(default=None, ge=1, le=3)
 
 
 def _title(values: dict) -> str:
@@ -85,6 +96,18 @@ async def _persist(session: AsyncSession, incident_id: str, values: dict) -> Non
     incident = await session.get(Incident, incident_id)
     incident.status = values.get("status") or incident.status
     await session.commit()
+    await _anchor_on_chain(session)
+
+
+async def _anchor_on_chain(session: AsyncSession) -> None:
+    """LEDGER=anvil: copy the committed audit head to the blockchain. A down chain never stops incident handling."""
+    try:
+        ledger = await asyncio.to_thread(get_ledger)
+        head = await AuditRepository(session).head() if ledger else None
+        if head:
+            await asyncio.to_thread(ledger.anchor, head["seq"], head["hash"])
+    except LedgerError as exc:
+        logging.getLogger(__name__).warning("ledger.anchor_skipped: %s", exc)
 
 
 @router.post("/alerts")
@@ -140,6 +163,8 @@ async def _ingest(alert: AlertIn, session: AsyncSession) -> dict:
     await session.flush()
     planner = {"compromised": compromised_planner, "llm": quarantined_llm_planner}.get(alert.planner)
     config = run_config(f"inc-{incident.id}", LAB, STORE, planner)
+    if callbacks():
+        config["callbacks"] = list(callbacks())
     RUNS[incident.id] = {"config": config, "persisted": 0}
     values = await asyncio.to_thread(start, alert.model_dump(), config)  # the real lab blocks: keep it off the event loop
     await _persist(session, incident.id, values)
@@ -154,22 +179,65 @@ def _run(incident_id: str) -> dict:
 
 @router.post("/incidents/{incident_id}/approve")
 async def approve(incident_id: str, body: Decision, session: AsyncSession = Depends(get_session)) -> dict:
-    return await _decide(incident_id, "APPROVED", body.by, session)
+    return await _decide(incident_id, "APPROVED", body.by, session, body.operator)
 
 
 @router.post("/incidents/{incident_id}/deny")
 async def deny(incident_id: str, body: Decision, session: AsyncSession = Depends(get_session)) -> dict:
-    return await _decide(incident_id, "DENIED", body.by, session)
+    return await _decide(incident_id, "DENIED", body.by, session, body.operator)
 
 
-async def _decide(incident_id: str, decision: str, by: str, session: AsyncSession) -> dict:
+async def _decide(incident_id: str, decision: str, by: str, session: AsyncSession, operator: int | None = None) -> dict:
     run = _run(incident_id)
+    try:
+        ledger = await asyncio.to_thread(get_ledger)
+        if ledger:
+            # The blockchain contract, not this server, decides when enough operators have agreed (fail closed).
+            if graph.get_state(run["config"]).values.get("status") != "WAITING_FOR_APPROVAL":
+                raise HTTPException(409, "incident is not waiting for approval")
+            n, tx, decided_by = await asyncio.to_thread(_on_chain, ledger, incident_id, decision, operator)
+            verb = "denied" if decision == "DENIED" else "approved"
+            await AuditRepository(session).append(actor=f"operator-{n}", action="ledger", incident_id=incident_id,
+                                                  details={"detail": f"operator-{n} {verb} on the blockchain", "tx": tx})
+            await session.commit()
+            if decided_by is None:  # recorded on chain, still short of the threshold: keep waiting
+                await _anchor_on_chain(session)
+                return {**_summary(incident_id, graph.get_state(run["config"]).values), "ledger": await asyncio.to_thread(_ledger_view, incident_id)}
+            by = decided_by
+    except LedgerUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except LedgerError as exc:
+        raise HTTPException(409, f"blockchain refused: {exc}")
     try:
         values = await asyncio.to_thread(decide, run["config"], decision, by)
     except ValueError as exc:
         raise HTTPException(409, str(exc))
     await _persist(session, incident_id, values)
     return _summary(incident_id, values)
+
+
+def _on_chain(ledger: Ledger, incident_id: str, decision: str, operator: int | None) -> tuple[int, str, str | None]:
+    """Sends one operator's decision to the contract. Returns (operator, tx hash, approver text once decided)."""
+    if decision == "DENIED":
+        n = operator or 1
+        return n, ledger.deny(incident_id, n), f"operator-{n} on the blockchain"
+    done = ledger.approved_by(incident_id)
+    n = operator or next((k for k in range(1, len(ledger.operators) + 1) if k not in done), 1)
+    tx = ledger.approve(incident_id, n)
+    if not ledger.is_approved(incident_id):
+        return n, tx, None
+    names = " and ".join(f"operator-{k}" for k in ledger.approved_by(incident_id))
+    return n, tx, f"{names} on the blockchain ({ledger.threshold} of {len(ledger.operators)} required)"
+
+
+def _ledger_view(incident_id: str) -> dict | None:
+    """Who has approved this incident on the blockchain, for the dashboard. None when LEDGER=off."""
+    try:
+        ledger = get_ledger()
+        return {"approved_by": ledger.approved_by(incident_id), "threshold": ledger.threshold,
+                "operators": len(ledger.operators), "contract": ledger.address} if ledger else None
+    except LedgerError as exc:
+        return {"error": str(exc)}
 
 
 @router.get("/incidents")
@@ -193,7 +261,8 @@ async def incident_detail(incident_id: str, session: AsyncSession = Depends(get_
     values = graph.get_state(RUNS[incident_id]["config"]).values if incident_id in RUNS else {}
     audit = (await session.scalars(select(AuditLog).where(AuditLog.incident_id == incident_id).order_by(AuditLog.seq))).all()
     alert = values.get("alert") or {}
-    return {**_summary(incident_id, values), "status": incident.status, "instance": incident.infrastructure_id,
+    ledger = await asyncio.to_thread(_ledger_view, incident_id) if values.get("status") == "WAITING_FOR_APPROVAL" else None
+    return {**_summary(incident_id, values), "status": incident.status, "instance": incident.infrastructure_id, "ledger": ledger,
             "audit": [{"seq": a.seq, "action": a.action, "hash": a.hash, "details": a.details} for a in audit],
             # Raw alert text for the attack-trace view. Untrusted: the UI must escape it.
             "alert": {k: alert.get(k) for k in ("metric", "instance", "value", "message", "logs")},

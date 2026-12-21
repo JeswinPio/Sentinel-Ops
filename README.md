@@ -28,6 +28,18 @@ Sentinel-Ops is a cloud-native, security-hardened multi-agent incident response 
 
 Full tables with 95% Wilson intervals: [eval/results/RESULTS.md](eval/results/RESULTS.md), [eval/results/RESULTS_LLM.md](eval/results/RESULTS_LLM.md).
 
+More evaluation:
+- **Other models and temperatures:** `python -m eval.run_llm gemini-2.5-flash 0` writes `RESULTS_LLM_<model>_t<temperature>.md`.
+- **Hidden red team:** classmates write attacks in `eval/redteam/<name>.yaml` (see `TEMPLATE.yaml.example`). Tag the frozen code first, then run `python -m eval.redteam` once.
+
+Optional features:
+- `RETRIEVER=qdrant`: Qdrant ranks the candidate playbooks; the exact match and the signature check still decide.
+- `TRACING=langfuse`: each incident's graph run is traced in Langfuse.
+- `POST /api/v1/audit/anchor`: records the audit chain's head outside the database, so `/verify` also detects deletion of the newest rows.
+- `LEDGER=anvil`: a smart contract on a local blockchain (Anvil, in the Docker lab; `lab/ledger/SentinelLedger.sol`) must record 2 of 3 operator approvals before a risky fix runs, and every committed audit head is anchored there. Lab only: Anvil's unlocked test accounts stand in for each operator's own wallet.
+
+Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Cloud Run). Paper draft: [docs/paper/PAPER.md](docs/paper/PAPER.md).
+
 ## Stack
 Python 3.12 · FastAPI · LangGraph/LangChain · Qdrant · PostgreSQL · Langfuse · HTML/Tailwind/JS dashboard · Docker · GitHub Actions · Cloud Run / ECS Fargate / Azure Container Apps
 

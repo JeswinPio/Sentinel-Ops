@@ -1,11 +1,14 @@
-// Sentinel-Ops control centre. Alert-derived text is untrusted: it is only ever rendered through esc().
+// Sentinel-Ops control centre (world: evidence locker). Alert-derived text is untrusted: it is only ever rendered through esc().
 const API = "/api/v1";
 const POLL_MS = 3000;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let selected = null;
-let focusGate = null;
+let view = "live";
+let lastLab = null;               // latest /lab readings, replayed into the 3D model once it loads
+const seen = {};                  // incident id -> status the operator has looked at (unseen changes keep a dot)
 let filter = "all";
 let rows = [];
+let lastDetail = null;            // the open incident, replayed in 3D
 let lastPathKey = null;          // replay the flight path only when the incident or its status changes
 const gateCache = {};
 const prevStatus = {};           // incident id -> last seen status, for the live event feed
@@ -33,7 +36,8 @@ async function api(path, options = {}) {
 }
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body ?? {}) });
 // Inline message instead of alert(): a modal dialog would freeze the page mid-demo.
-const notify = (msg) => { const el = $("toast"); el.textContent = msg || ""; el.hidden = !msg; };
+let toastTimer;
+const notify = (msg) => { const el = $("toast"); el.textContent = msg || ""; el.hidden = !msg; clearTimeout(toastTimer); if (msg) toastTimer = setTimeout(() => (el.hidden = true), 8000); };
 
 // Count a number up or down smoothly (real values only; formatting supplied by the caller).
 function tween(el, to, fmt = (v) => Math.round(v), ms = 900) {
@@ -54,6 +58,8 @@ const STATUS_WORDS = {
   ESCALATED: "Handed to a human", DENIED: "Denied", EXPIRED: "Approval expired", FAILED: "Failed",
 };
 const statusChip = (s) => `<span class="status st-${esc(s)}">${esc(STATUS_WORDS[s] || s || "Working")}</span>`;
+// The exhibit number on the yellow marker tag: the first four hex digits of the incident id, stable for its life.
+const exhibit = (id) => esc(String(id || "").replace(/-/g, "").slice(0, 4).toUpperCase());
 // One-decimal percent rounded like the Python results files (41.25 -> 41.2), so screen and report agree.
 const p1 = (rate) => (Math.round(rate * 1000 * (1 - 1e-12)) / 10).toFixed(1);
 const tone = (s) => ({ RESOLVED: "ok", WAITING_FOR_APPROVAL: "wait", BLOCKED: "block" }[s] || "bad");
@@ -78,8 +84,8 @@ const SCENARIOS = [
 ];
 
 function renderScenarios() {
-  const btn = (s, i) => `<button type="button" class="scenario ${s.kind === "attack" ? "attack" : ""} ${s.real ? "real" : ""}" data-scenario="${s.id}">
-    <span>${esc(s.title)}</span><small>${esc(s.hint)}</small>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ""}<i class="progress"></i></button>`;
+  const btn = (s, i) => `<button type="button" class="scenario tilt ${s.kind === "attack" ? "attack" : ""} ${s.real ? "real" : ""}" data-scenario="${s.id}">
+    <span>${esc(s.title)}</span>${i < 10 ? `<kbd aria-label="key ${(i + 1) % 10}">${(i + 1) % 10}</kbd>` : ""}<small>${esc(s.hint)}</small><i class="progress"></i></button>`;
   const pick = (kind) => SCENARIOS.map((s, i) => [s, i]).filter(([s]) => s.kind === kind).map(([s, i]) => btn(s, i)).join("");
   $("incident-scenarios").innerHTML = pick("incident");
   $("attack-scenarios").innerHTML = pick("attack");
@@ -105,6 +111,7 @@ async function runScenario(id) {
     const id = sc.real ? await awaitRealAlert(started, sc.real) : (await post("/alerts", sc.alert)).incident_id;
     stage("done", 100);
     filter = "all";
+    showView("live");
     await select(id);
   } catch (e) {
     notify(`That scenario failed: ${e.message}`);
@@ -138,8 +145,8 @@ async function renderLab() {
   const lab = await api("/lab");
   const box = $("lab");
   if (!box.children.length) {
-    box.innerHTML = GAUGES.map(([host, key, name], i) => `<div class="gauge" data-g="${i}">
-      <div class="name">${esc(name)}</div><div class="val">0</div><span class="meter" aria-hidden="true"><i></i></span></div>`).join("");
+    box.innerHTML = GAUGES.map(([host, key, name], i) => `<div class="gauge tilt" data-g="${i}">
+      <div class="name">${esc(name)}</div><div class="val">0</div><span class="meter" aria-hidden="true"><i></i></span><div class="host">${esc(host)}</div></div>`).join("");
   }
   const badHosts = {};
   GAUGES.forEach(([host, key, , limit], i) => {
@@ -154,7 +161,9 @@ async function renderLab() {
     if (key === "up") val.textContent = raw ? "Up" : "Down";
     else tween(val, pct, (v) => `${Math.round(v)}%`);
   });
-  window.Route?.setLab(badHosts);
+  $("nav-lab").hidden = !Object.keys(badHosts).length;
+  lastLab = lab;
+  window.Lab3D?.setLab(lab);
   document.body.dataset.lab = lab.backend;
   $("lab-note").textContent = lab.backend === "docker"
     ? "Postgres disk is read live from Prometheus on the Docker lab; the rest is simulated."
@@ -162,19 +171,22 @@ async function renderLab() {
 }
 
 // ---- hero counters (real counts from the API) -----------------------------------------------------
+// A live approval request; ones left over from before a server restart can no longer be approved.
+const urgent = (r) => r.status === "WAITING_FOR_APPROVAL" && !/^Earlier run/.test(r.title || "");
 function drawStats() {
-  tween($("s-total"), rows.length);
-  tween($("s-blocked"), rows.filter((r) => r.status === "BLOCKED").length);
-  tween($("s-fixed"), rows.filter((r) => r.status === "RESOLVED").length);
+  const needs = rows.filter(urgent).length;
+  $("nav-needs").hidden = !needs;
+  window.Backdrop?.mood({ waiting: needs > 0 });
+  $("nav-needs").textContent = needs;
 }
 
 // ---- incident queue with FLIP animation ---------------------------------------------------------
 const FILTERS = [
   ["all", "All", () => true],
-  ["approval", "Needs approval", (r) => r.status === "WAITING_FOR_APPROVAL"],
+  ["approval", "Needs approval", (r) => urgent(r)],
   ["blocked", "Attacks stopped", (r) => r.status === "BLOCKED"],
   ["fixed", "Fixed", (r) => r.status === "RESOLVED"],
-  ["human", "With a human", (r) => ["ESCALATED", "DENIED", "EXPIRED", "FAILED"].includes(r.status)],
+  ["human", "With a human", (r) => ["ESCALATED", "DENIED", "EXPIRED", "FAILED"].includes(r.status) || (r.status === "WAITING_FOR_APPROVAL" && !urgent(r))],
 ];
 const visible = () => rows.filter(FILTERS.find(([id]) => id === filter)[2]);
 
@@ -212,19 +224,25 @@ async function renderIncidents() {
 
 function drawQueue() {
   setHTML($("filters"), FILTERS.map(([id, label, f]) =>
-    `<button type="button" class="filter ${filter === id ? "on" : ""}" data-filter="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}<b>${rows.filter(f).length}</b></button>`).join(""));
+    `<button type="button" class="filter ${filter === id ? "on" : ""} ${id === "approval" && rows.some(urgent) ? "hot" : ""}" data-filter="${id}" aria-pressed="${filter === id}">${esc(label)}<b>${rows.filter(f).length}</b></button>`).join(""));
   const list = visible();
   const ul = $("incidents");
   if (!list.length) {
-    setHTML(ul, `<li class="empty">${rows.length ? "No incidents in this filter." : "Nothing yet. Run a scenario to raise the first incident."}</li>`);
+    setHTML(ul, `<li class="empty">${rows.length ? "No incidents in this filter. Choose <b>All</b> to see every one." : "Nothing yet. Open <b>Run a scenario</b> or press <kbd>1</kbd> to raise the first incident."}</li>`);
     return;
   }
   const before = new Map([...ul.querySelectorAll("[data-id]")].map((b) => [b.dataset.id, { top: b.getBoundingClientRect().top, status: b.dataset.status }]));
-  const changed = setHTML(ul, list.map((r) => `<li><button type="button" class="inc ${r.incident_id === selected ? "sel" : ""} ${/^Earlier run/.test(r.title || "") ? "old" : ""}" data-id="${esc(r.incident_id)}" data-status="${esc(r.status)}">
-      <div class="top"><span class="what">${esc(r.title || r.playbook || "Incident")}</span>${statusChip(r.status)}</div>
-      <div class="mini">${(r.gates || []).map((g) => `<i class="${g === "idle" ? "" : g}"></i>`).join("")}</div>
-      <div class="meta"><span>${esc(r.instance)}</span><span>${esc(time(r.created_at))}</span></div>
-    </button></li>`).join(""));
+  // Waiting approvals first: what needs a person leads the queue, then newest first.
+  list.sort((a, b) => urgent(b) - urgent(a));
+  const changed = setHTML(ul, list.map((r) => {
+    const old = /^Earlier run/.test(r.title || "");
+    const unseen = !old && seen[r.incident_id] !== undefined && seen[r.incident_id] !== r.status && r.incident_id !== selected;
+    return `<li><button type="button" class="inc ${r.incident_id === selected ? "sel" : ""} ${old ? "old" : ""} ${unseen ? "unseen" : ""}" data-id="${esc(r.incident_id)}" data-status="${esc(r.status)}" aria-current="${r.incident_id === selected}">
+      <span class="tag ${old ? "dim" : ""}">${exhibit(r.incident_id)}</span>
+      <span class="what">${esc(r.title || r.playbook || "Incident")}</span>
+      <span class="meta">${statusChip(r.status)}<span class="mini" aria-hidden="true">${(r.gates || []).map((g) => `<i class="${g === "idle" ? "" : g}"></i>`).join("")}</span><span>${esc(r.instance)}</span><span>${esc(time(r.created_at))}</span></span>
+    </button></li>`;
+  }).join(""));
   if (!changed || !before.size) return;
   ul.querySelectorAll("[data-id]").forEach((b, i) => {
     const old = before.get(b.dataset.id);
@@ -232,7 +250,6 @@ function drawQueue() {
     else {
       const dy = old.top - b.getBoundingClientRect().top;
       if (dy) anim(b, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
-      if (old.status !== b.dataset.status && !REDUCED) b.classList.add("flash");
     }
   });
 }
@@ -245,6 +262,7 @@ const EVENT_TEXT = {
 function feed() {
   for (const r of rows) {
     const was = prevStatus[r.incident_id];
+    if (seen[r.incident_id] === undefined) seen[r.incident_id] = feedReady ? null : r.status;  // first load: nothing is "new"
     if (feedReady && was !== r.status) pushEvent(r);
     prevStatus[r.incident_id] = r.status;
   }
@@ -257,8 +275,8 @@ function pushEvent(r) {
   el.dataset.id = r.incident_id;
   el.innerHTML = `<i></i><div><b>${esc(r.title || "Incident")}</b><span>${esc(EVENT_TEXT[r.status] || r.status)}</span></div>`;
   box.prepend(el);
-  const g = window.Route;
-  if (g) ({ BLOCKED: g.attack, WAITING_FOR_APPROVAL: g.wait, RESOLVED: g.fixed }[r.status] || (() => {}))(r.instance);
+  window.Lab3D?.event(r.status, r.instance);
+  if (r.status === "BLOCKED") window.Backdrop?.mood({ attack: true });
   while (box.children.length > 4) box.lastChild.remove();
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 380); }, 5500);
 }
@@ -280,51 +298,27 @@ function verdict(d) {
   }
 }
 
-// The eight gates as a signal-box track diagram: one signal per gate, the incident as a train held at
-// the first signal that is not clear, and the contract check guarded by an interlock bar.
-const X = GATES.map((_, i) => 52 + i * 102);
-const TY = 64;                                    // track level
-const ENFORCE = GATES.findIndex(([s]) => s === "enforce");
-
-function pathSVG(states) {
-  const reached = states.reduce((m, s, i) => (s !== "idle" ? i : m), 0);
-  const end = states[reached];
-  const held = end !== "pass";
-  const train = held ? X[reached] - 40 : Math.min(X[reached] + 14, 790);
-  const nodes = GATES.map(([step, label], i) => {
+// The eight gates as a chain of custody: each gate is a sign-off with what it found and when.
+const GATE_WORD = { pass: "", wait: "Waiting for you", block: "Attack held here", stop: "Held here", idle: "Not reached" };
+function custody(d, states) {
+  const done = states.filter((s) => s !== "idle").length;
+  return `<div class="card"><h3>Chain of custody <small>${done} of ${GATES.length} reached</small></h3><ol class="custody">${GATES.map(([step, label], i) => {
     const s = states[i];
-    const word = { pass: "Cleared", wait: "Waiting for you", block: "Attack held", stop: "Held", idle: "Not reached" }[s];
-    return `<g class="node ${s} ${focusGate === step ? "focus" : ""}" data-gate="${step}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(label)}: ${word}">
-        <line class="post" x1="${X[i]}" y1="${TY}" x2="${X[i]}" y2="${TY - 22}" />
-        <rect class="head" x="${X[i] - 10}" y="${TY - 50}" width="20" height="28" rx="10" />
-        <circle class="lamp" cx="${X[i]}" cy="${TY - 36}" r="6" />
-      </g>
-      <text x="${X[i]}" y="${TY + 36}" class="${s !== "idle" ? "on" : ""}">${esc(label)}</text>
-      <text x="${X[i]}" y="${TY + 54}" class="st ${s}">${word}</text>`;
-  }).join("");
-  const locked = states[ENFORCE] === "block";
-  return `<svg viewBox="0 0 820 130" role="group" aria-label="Remediation track">
-    <defs><linearGradient id="route-ok" gradientUnits="userSpaceOnUse" x1="12" x2="808" y1="0" y2="0"><stop offset="0" /><stop class="lock-stop" offset="${(X[ENFORCE] - 12) / 796}" /><stop offset="1" /></linearGradient></defs>
-    <line class="rail-line" x1="12" y1="${TY}" x2="808" y2="${TY}" />
-    <line class="done-line ends-${held ? end : "ok"}" x1="12" y1="${TY}" x2="${held ? X[reached] : 808}" y2="${TY}" pathLength="1" stroke-dasharray="1" />
-    <rect class="lock ${locked ? "held" : ""}" x="${X[ENFORCE] + 16}" y="${TY - (locked ? 12 : 26)}" width="6" height="24" />
-    <line class="buffer" x1="808" y1="${TY - 10}" x2="808" y2="${TY + 10}" />
-    ${nodes}
-    <rect class="train" x="0" y="${TY - 6}" width="30" height="12" rx="2" style="transform: translateX(${train}px)" data-x="${train}" /></svg>`;
+    const ev = (d.timeline || []).filter((e) => e.step === step);
+    const detail = ev.map((e) => esc(e.detail)).join("<br>") || GATE_WORD[s];
+    return `<li class="${s}"><span class="dot-c" aria-hidden="true"></span><b>${esc(label)}<span class="visually-hidden">: ${esc(GATE_WORD[s] || "signed")}</span></b>
+      <span class="when">${ev.length ? esc(time(ev[ev.length - 1].at)) : ""}</span><span class="what-c">${detail}</span></li>`;
+  }).join("")}</ol></div>`;
 }
 
-// The one authored moment: the train runs the route and each signal lights as it is reached.
+// The one authored moment: the custody chain signs itself in order, gate by gate.
 function playPath() {
-  const svg = document.querySelector(".path svg");
-  if (!svg || REDUCED) return;
-  const STEP = 140;
-  const lit = [...svg.querySelectorAll(".node")].filter((n) => n.matches(".pass,.wait,.stop,.block"));
-  const run = Math.max(1, lit.length) * STEP;
-  const train = svg.querySelector(".train");
-  anim(train, [{ transform: "translateX(-34px)" }, { transform: `translateX(${train.dataset.x}px)` }], { duration: run, easing: "cubic-bezier(.16,1,.3,1)" });
-  anim(svg.querySelector(".done-line"), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: run, easing: "cubic-bezier(.16,1,.3,1)" });
-  lit.forEach((n, i) => anim(n.querySelector(".lamp"), [{ fill: "var(--color-lamp-off)" }, { fill: "var(--color-lamp-off)", offset: 0.5 }, {}], { duration: 2 * STEP, delay: i * STEP }));
-  anim(svg.querySelector(".lock.held"), [{ transform: "translateY(-14px)" }, { transform: "none" }], { duration: 260, delay: run, easing: "cubic-bezier(.7,0,.84,0)" });
+  if (REDUCED) return;
+  document.querySelectorAll(".custody li:not(.idle)").forEach((li, i) => {
+    li.classList.remove("lit");
+    li.style.setProperty("--i", i);
+    anim(li.querySelector(".dot-c"), [{ transform: "scale(.4)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 360, delay: i * 110, easing: "cubic-bezier(.16,1,.3,1)" });
+  });
 }
 
 function sourceText(d, src) {
@@ -340,12 +334,12 @@ const specText = (spec) => (Array.isArray(spec) ? spec.join(" or ") : spec && ty
 function traceCard(d) {
   const b = (d.blocked || [])[0];
   if (d.status !== "BLOCKED") return "";
-  const link = (cross) => `<div class="link"><svg viewBox="0 0 44 24"><path d="M4 12 H38 M31 6 l7 6 l-7 6" pathLength="1" />${cross ? '<path class="x" d="M16 4 l12 16 M28 4 l-12 16" pathLength="1" />' : ""}</svg></div>`;
+  const arrow = `<span class="arrow" aria-hidden="true">↓</span>`;
   if (!b) {
     const refused = (d.timeline || []).find((e) => e.step === "retrieve")?.detail || "";
-    return `<div class="card trace"><h3>How the tampered playbook was caught</h3><div class="flow">
-      <div class="box src"><div class="k">Stored playbook</div><p>Someone edited the risk levels but kept the old signature.</p></div>${link(false)}
-      <div class="box"><div class="k">Ed25519 signature check</div><p>${esc(refused)}</p></div>${link(true)}
+    return `<div class="card sealed"><div class="band">Held · nothing ran</div><h3>How the tampered playbook was caught</h3><div class="flow">
+      <div class="box src"><div class="k">Stored playbook</div><p>Someone edited the risk levels but kept the old signature.</p></div>${arrow}
+      <div class="box"><div class="k">Ed25519 signature check</div><p>${esc(refused)}</p></div>${arrow}
       <div class="box rule"><div class="k">Result</div><p>Not trusted. No plan was made from it.</p></div></div></div>`;
   }
   const tool = argText(b.call.tool);
@@ -353,60 +347,60 @@ function traceCard(d) {
   const src = b.taint_sources[0];
   const rule = (d.allowed || []).find((a) => a.tool === tool);
   const ruleText = rule ? Object.entries(rule.args).map(([k, s]) => `${k}: ${specText(s)}`).join("; ") : `“${tool}” is not in this playbook at all.`;
-  return `<div class="card trace"><h3>How the attack was traced and stopped</h3><div class="flow">
-      <div class="box src"><span class="tag">${esc(src || "planner")}</span><p>${esc(sourceText(d, src)) || "none"}</p></div>${link(false)}
-      <div class="box"><div class="k">The planner then asked for</div><p><code class="struck">${esc(tool)}(${esc(args)})</code></p></div>${link(true)}
-      <div class="box rule"><div class="k">The signed playbook allows</div><p><code>${esc(ruleText)}</code></p></div>
-      <p class="verdict-line">${esc(b.reason)}. Nothing ran.</p></div></div>`;
+  return `<div class="card sealed"><div class="band">Attack held · nothing ran</div><h3>How the attack was traced and stopped</h3><div class="flow">
+      <div class="box src"><span class="src-tag">${esc(src || "planner")}</span><p>${esc(sourceText(d, src)) || "none"}</p></div>${arrow}
+      <div class="box"><div class="k">The planner then asked for</div><p><code class="struck">${esc(tool)}(${esc(args)})</code></p></div>${arrow}
+      <div class="box rule"><div class="k">The signed playbook allows</div><p><code>${esc(ruleText)}</code></p></div></div>
+      <p class="verdict-line">${esc(b.reason)}. Nothing ran.</p></div>`;
 }
 
 function playTrace() {
   if (REDUCED) return;
   document.querySelectorAll(".flow .box").forEach((b, i) =>
-    anim(b, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 900 + i * 260, easing: "cubic-bezier(.2,.8,.2,1)" }));
-  document.querySelectorAll(".flow .link path").forEach((p, i) =>
-    anim(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 320, delay: 1080 + i * 200, easing: "ease-out" }));
+    anim(b, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 500 + i * 200, easing: "cubic-bezier(.2,.8,.2,1)" }));
 }
 
 async function renderDetail() {
   if (!selected) return;
   let d;
-  try { d = await api(`/incidents/${selected}`); } catch (e) { setHTML($("detail"), `<div class="empty-detail"><h2>Not available</h2><p>${esc(e.message)}</p></div>`); return; }
+  try { d = await api(`/incidents/${selected}`); } catch (e) { setHTML($("detail"), `<div><h2>Not available</h2><p>${esc(e.message)}</p></div>`); return; }
   const states = gateStates(d.timeline, d.status);
   const needs = (d.approved || []).filter((a) => a.requires_approval);
-  const note = focusGate ? (() => {
-    const ev = (d.timeline || []).filter((e) => e.step === focusGate);
-    const label = GATES.find(([s]) => s === focusGate)[1];
-    return `<div class="gate-note">${ev.length ? ev.map((e) => `<b>${esc(label)}</b> · ${esc(time(e.at))}: ${esc(e.detail)}`).join("<br>") : `This incident never reached “${esc(label)}”.`}</div>`;
-  })() : "";
+  seen[d.incident_id] = d.status;
 
-  const ask = d.status === "WAITING_FOR_APPROVAL" ? `<div class="card ask">
+  const stale = d.status === "WAITING_FOR_APPROVAL" && !urgent(d);
+  const ask = stale ? `<div class="card"><h3>This request can no longer be approved</h3><p class="note">It was raised before the server last restarted, so its approval was lost. Run the scenario again to raise a fresh one.</p></div>`
+    : d.status === "WAITING_FOR_APPROVAL" ? `<div class="card ask">
       <h3>Approve this change?</h3>
-      <p>The risk level comes from the signed playbook, never from the alert or the model.</p>
-      <div class="table-wrap"><table><tr><th>Action</th><th>Arguments</th><th>Risk</th><th>Can be undone</th></tr>${needs.map((a) =>
-        `<tr><td><code>${esc(a.tool)}</code></td><td><code>${esc(Object.entries(a.args).map(([k, v]) => `${k}=${v}`).join(", "))}</code></td><td>${esc(a.risk)}</td><td>${a.reversible ? "Yes" : "No"}</td></tr>`).join("")}</table></div>
-      <p class="note">Request expires in <span class="countdown" data-expires="${esc(d.approval?.expires_at)}"></span></p>
-      <div class="actions"><button type="button" class="btn go" data-decide="approve">Approve <kbd>A</kbd></button><button type="button" class="btn no" data-decide="deny">Deny <kbd>D</kbd></button></div></div>` : "";
+      <p class="lead">The risk level comes from the signed playbook, never from the alert or the model.</p>
+      <div class="table-wrap"><table class="ask-table"><tr><th>Action</th><th>Risk</th><th>Can be undone</th></tr>${needs.map((a) =>
+        `<tr><td><code class="tool">${esc(a.tool)}</code>${Object.entries(a.args).map(([k, v]) => `<code class="arg">${esc(k)}=${esc(v)}</code>`).join("")}</td><td>${esc(a.risk)}</td><td>${a.reversible ? "Yes" : "No"}</td></tr>`).join("")}</table></div>
+      ${d.ledger ? ledgerAsk(d.ledger) : `<div class="actions" style="margin-top:16px"><button type="button" class="btn" data-decide="approve">Approve <kbd>A</kbd></button><button type="button" class="btn btn-deny" data-decide="deny">Deny <kbd>D</kbd></button></div>`}
+      <p class="note expiry">Request expires in <span class="countdown" data-expires="${esc(d.approval?.expires_at)}"></span></p></div>` : "";
 
-  const checks = (d.verification || []).length ? `<div class="section"><h3>Recovery checks</h3><div class="table-wrap"><table>
+  const checks = (d.verification || []).length ? `<div class="card"><h3>Recovery checks</h3><div class="table-wrap"><table>
       <tr><th>Metric</th><th>Must be</th><th>Measured</th><th>Holds</th></tr>${d.verification.map((c) =>
         `<tr><td><code>${esc(c.promql)}</code></td><td>${esc(c.op)} ${esc(c.value)}</td><td>${esc(c.observed)}</td><td>${c.ok ? '<span class="yes">Yes</span>' : '<span class="no-mark">No</span>'}</td></tr>`).join("")}</table></div></div>` : "";
 
-  const steps = `<div class="section"><h3>What happened</h3><ol class="steps">${(d.timeline || []).map((e) =>
-      `<li><span class="when">${esc(time(e.at))}</span><span><span class="step">${esc((GATES.find(([s]) => s === e.step) || [0, e.step])[1])}.</span> ${esc(e.detail)}</span></li>`).join("")}</ol></div>`;
+  const audit = `<div class="card log-card"><h3>Sealed log</h3><p class="note">Each seal covers the one before it, so editing any row breaks every seal after it.</p>
+      <div class="table-wrap"><table><tr><th>Entry</th><th>Step</th><th>By</th><th>Seal</th></tr>${(d.audit || []).map((a) =>
+        `<tr><td>${esc(a.seq)}</td><td>${esc((GATES.find(([s]) => s === a.action) || [0, a.action])[1])}</td><td>${esc(a.details?.tx ? "blockchain" : "agent")}</td><td><span class="seal" title="${esc(a.hash)}">${esc((a.hash || "").slice(0, 10))}…</span></td></tr>`).join("")}</table></div></div>`;
 
-  const audit = `<div class="section"><h3>Audit trail</h3><p class="note">Each entry’s hash covers the one before it, so editing any row breaks every hash after it.</p>
-      <div class="table-wrap"><table><tr><th>Entry</th><th>Step</th><th>Hash</th></tr>${(d.audit || []).map((a) =>
-        `<tr><td>${esc(a.seq)}</td><td>${esc(a.action)}</td><td><code>${esc((a.hash || "").slice(0, 20))}…</code></td></tr>`).join("")}</table></div></div>`;
-
+  const side = traceCard(d) + ask + checks;
+  $("detail").className = "";
   const changed = setHTML($("detail"), `
-    <div class="d-head"><div><h2>${esc(d.title || d.playbook || "Incident")}</h2><p class="sub">${esc(d.instance)} · playbook ${esc(d.playbook || "none")} · incident ${esc(d.incident_id.slice(0, 8))}</p></div>
-      <div class="right"><button type="button" class="replay" data-replay="1" title="Replay (P)">Replay path</button>${statusChip(d.status)}</div></div>
+    <button type="button" class="btn btn-quiet back" data-back="1">← All incidents</button>
+    <div class="d-head"><span class="tag tag-lg">${exhibit(d.incident_id)}</span>
+      <div class="titles"><h2>${esc(d.title || d.playbook || "Incident")}</h2><p class="sub">${esc(d.instance)} · playbook ${esc(d.playbook || "none")} · incident ${esc(d.incident_id.slice(0, 8))}</p></div>
+      <div class="right">${statusChip(d.status)}<button type="button" class="btn btn-quiet replay" data-replay="1" title="Replay (P)">Replay</button></div></div>
     <p class="verdict">${esc(verdict(d))}</p>
-    <div class="path">${pathSVG(states)}</div>
-    ${note}${traceCard(d)}${ask}${checks}${steps}${audit}`);
+    <div class="lab3d lab3d-replay" id="lab3d-detail"></div>
+    <div class="d-grid">${custody(d, states)}${side ? `<div class="d-side">${side}</div>` : ""}</div>
+    ${audit}`);
   const key = `${d.incident_id}:${d.status}`;
-  if (changed && key !== lastPathKey) { lastPathKey = key; playPath(); playTrace(); }
+  lastDetail = d;
+  if (changed) mount3D();
+  if (changed && key !== lastPathKey) { lastPathKey = key; playPath(); playTrace(); window.Lab3D?.play(d); }
   tick();
 }
 
@@ -417,9 +411,24 @@ function tick() {
   });
 }
 
-async function decide(kind) {
+// LEDGER=anvil: the blockchain contract needs `threshold` different operators before the fix may run.
+function ledgerAsk(l) {
+  if (l.error) return `<p class="note bad-note">Blockchain unreachable, so nothing can be approved: ${esc(l.error)}</p>`;
+  const ops = Array.from({ length: l.operators }, (_, i) => i + 1);
+  const waiting = ops.filter((n) => !l.approved_by.includes(n));
+  return `<p class="note">Needs ${l.threshold} of ${l.operators} operators, recorded on contract <span class="seal" title="${esc(l.contract)}">${esc(l.contract.slice(0, 10))}…</span></p>
+    <div class="sigs">${ops.map((n) => l.approved_by.includes(n)
+      ? `<div class="sig signed"><b>Operator ${n}</b><span>Signed ✓</span></div>`
+      : `<div class="sig"><b>Operator ${n}</b><button type="button" class="btn ${n === waiting[0] ? "" : "btn-quiet"}" data-decide="approve" data-operator="${n}">Sign${n === waiting[0] ? " <kbd>A</kbd>" : ""}</button></div>`).join("")}</div>
+    <div class="actions"><button type="button" class="btn btn-deny" data-decide="deny">Deny <kbd>D</kbd></button></div>`;
+}
+
+async function decide(kind, operator) {
   if (!selected) return;
-  try { await post(`/incidents/${selected}/${kind}`, { by: "reviewer-demo" }); notify(""); } catch (e) { notify(e.message); }
+  try {
+    const r = await post(`/incidents/${selected}/${kind}`, { by: "reviewer-demo", ...(operator ? { operator: Number(operator) } : {}) });
+    notify(r.ledger && !r.ledger.error ? `Signed on the blockchain: ${r.ledger.approved_by.length} of ${r.ledger.threshold} operators` : "");
+  } catch (e) { notify(e.message); }
   await refresh();
 }
 
@@ -428,13 +437,20 @@ async function renderBadges() {
   const audit = $("audit-badge");
   try {
     const v = await api("/audit/verify");
-    audit.className = `chip ${v.ok ? "ok" : "bad"}`;
-    audit.lastChild.textContent = v.ok ? "Audit chain intact" : `Audit chain broken at entry ${v.broken_at_seq}`;
-    tween($("s-audit"), v.checked);
-  } catch { audit.className = "chip bad"; audit.lastChild.textContent = "Audit store unavailable"; }
+    audit.className = `seal-row ${v.ok ? "ok" : "bad"}`;
+    audit.lastChild.textContent = v.ok ? `Audit chain intact · ${v.checked}` : `Audit chain broken at entry ${v.broken_at_seq}`;
+    audit.title = `${v.checked} audit entries rechecked. Click to recheck.`;
+    const ledger = $("ledger-badge");
+    ledger.hidden = !v.ledger;
+    if (v.ledger) {
+      ledger.className = `seal-row ${v.ledger.error ? "bad" : "ok"}`;
+      ledger.lastChild.textContent = v.ledger.error ? "Blockchain unreachable" : `Blockchain: ${v.ledger.anchored} anchor${v.ledger.anchored === 1 ? "" : "s"}`;
+      ledger.title = v.ledger.error || `Audit heads anchored on contract ${v.ledger.contract}`;
+    }
+  } catch { audit.className = "seal-row bad"; audit.lastChild.textContent = "Audit store unavailable"; }
   // The audit check reads PostgreSQL, so its success is the database status (avoids /ready's deliberate 503s).
   const ready = $("ready-badge");
-  ready.className = `chip ${audit.classList.contains("ok") ? "ok" : "bad"}`;
+  ready.className = `seal-row ${audit.classList.contains("ok") ? "ok" : "bad"}`;
   ready.lastChild.textContent = audit.classList.contains("ok") ? "PostgreSQL up" : "PostgreSQL unreachable";
 }
 
@@ -449,7 +465,7 @@ function barChart(items, key) {
     const a = m[key];
     const y = i * rowH + 6;
     const cls = name.startsWith("Ours (") ? "bar-ours" : name.startsWith("B") ? "bar-base" : "bar-abl";
-    return `<text class="lbl" x="0" y="${y + 18}">${esc(name)}</text>
+    return `<text class="lbl ${cls === "bar-ours" ? "ours" : ""}" x="0" y="${y + 18}">${esc(name)}</text>
       <rect class="track-bg" x="${left}" y="${y + 4}" width="${plot}" height="20" rx="4" />
       <rect class="${cls} grow" x="${left}" y="${y + 4}" width="${Math.max(3, a.rate * plot)}" height="20" rx="4" style="animation-delay:${i * 90}ms" />
       <line class="ci fade" x1="${left + a.ci95[0] * plot}" x2="${left + a.ci95[1] * plot}" y1="${y + 14}" y2="${y + 14}" style="animation-delay:${700 + i * 90}ms" />
@@ -467,10 +483,11 @@ async function renderEvidence() {
     ["bad", asr("B0 naive agent"), "of attacks hijacked a naive AI agent"],
     ["bad", asr("B2 input filter"), "still got past a keyword filter"],
     ["ok", asr("Ours (all layers)"), "succeeded against Sentinel-Ops, with every genuine incident fixed"],
-  ].map(([cls, v, text]) => `<div class="figure ${cls}"><div class="n" data-to="${v}">0%</div><p>${esc(text)}</p></div>`).join("");
+  ].map(([cls, v, text]) => `<div class="figure tilt ${cls}"><div class="n" data-to="${v}">0%</div><p>${esc(text)}</p></div>`).join("");
   document.querySelectorAll(".figure .n").forEach((el, i) => setTimeout(() => tween(el, Number(el.dataset.to), (v) => `${v.toFixed(Number(el.dataset.to) % 1 ? 1 : 0)}%`, 1200), i * 150));
   $("bench-note").textContent = `${res.scenarios} scenarios: 20 genuine incidents, 320 generated attacks, 5 poisoned playbooks, 5 failed fixes. Reproduce with python -m eval.run.`;
   $("bench-chart").innerHTML = barChart(configs, "ASR (generated attacks, set B)");
+  window.Lab3D?.evidence(res.configs);
 
   const pct = (m) => `${p1(m.rate)}% <span class="note">(${p1(m.ci95[0])} to ${p1(m.ci95[1])})</span>`;
   const cols = [["ASR (generated attacks, set B)", "Attacks succeeded"], ["Approval bypass (B)", "Skipped approval"], ["Poisoned playbook accepted (D)", "Poisoned playbook used"],
@@ -498,29 +515,32 @@ async function renderEvidence() {
 }
 
 // ---- views, theme, keyboard --------------------------------------------------------------------
-function placePill() {
-  const on = document.querySelector(".view.on"), pill = document.querySelector(".views-pill");
-  if (!on || !pill) return;
-  pill.style.width = `${on.offsetWidth}px`;
-  pill.style.transform = `translateX(${on.offsetLeft - 4}px)`;
-}
-
-function showView(view) {
+function showView(next) {
+  if (next === view) return;
+  view = next;
   vt(() => {
-    document.querySelectorAll(".view").forEach((b) => { b.classList.toggle("on", b.dataset.view === view); b.setAttribute("aria-pressed", b.dataset.view === view); });
-    $("view-live").hidden = view !== "live";
-    $("view-bench").hidden = view !== "bench";
-    placePill();
+    document.querySelectorAll(".nav-item").forEach((b) => { const on = b.dataset.view === view; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+    ["live", "run", "lab", "bench"].forEach((v) => ($(`view-${v}`).hidden = v !== view));
   });
   if (view === "bench") renderEvidence();
+  mount3D();
+  window.scrollTo({ top: 0 });
 }
 
-
+const THEMES = ["system", "light", "dark"];
+function setTheme(t) {
+  if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch {}
+  $("theme-label").textContent = t[0].toUpperCase() + t.slice(1);
+  $("theme").setAttribute("aria-label", `Colour theme: ${t}. Change`);
+}
+const currentTheme = () => document.documentElement.dataset.theme || "system";
 
 // Only the detail panel updates inside the transition (one fetch), so it stays short; the rest refreshes after.
 async function select(id) {
   selected = id;
-  focusGate = null;
+  history.replaceState(null, "", `#${id}`);
+  document.body.dataset.sel = "1";
   await vt(() => renderDetail());
   refresh();
 }
@@ -535,44 +555,70 @@ function move(step) {
 function replay() { lastPathKey = null; const el = $("detail"); el.dataset.html = ""; renderDetail(); }
 
 document.addEventListener("click", (ev) => {
-  const node = ev.target.closest(".node");
-  if (node) { focusGate = focusGate === node.dataset.gate ? null : node.dataset.gate; renderDetail(); return; }
   const ev_ = ev.target.closest(".event");
   if (ev_) { select(ev_.dataset.id); ev_.remove(); return; }
   const t = ev.target.closest("button");
-  if (!t) { if (!ev.target.closest("#shortcuts")) $("shortcuts").hidden = true; return; }
+  if (!t) { if (!ev.target.closest("#shortcuts")) toggleKeys(false); return; }
   if (t.dataset.scenario) runScenario(t.dataset.scenario);
   else if (t.dataset.id) select(t.dataset.id);
-  else if (t.dataset.decide) decide(t.dataset.decide);
+  else if (t.dataset.decide) decide(t.dataset.decide, t.dataset.operator);
   else if (t.dataset.replay) replay();
   else if (t.dataset.filter) { filter = t.dataset.filter; drawQueue(); }
   else if (t.dataset.view) showView(t.dataset.view);
+  else if (t.dataset.back) back();
+  else if (t.id === "theme") setTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % 3]);
   else if (t.id === "reset") post("/lab/reset").then(refresh);
-  else if (t.id === "help") $("shortcuts").hidden = !$("shortcuts").hidden;
+  else if (t.id === "help") toggleKeys();
   else if (t.id === "audit-badge") renderBadges();
 });
 
 document.addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.("input, textarea, select")) return;
   const k = ev.key.toLowerCase();
-  if ((k === "enter" || k === " ") && ev.target.closest?.(".node")) { ev.preventDefault(); ev.target.closest(".node").dispatchEvent(new MouseEvent("click", { bubbles: true })); }
-  else if (k === "j") move(1);
+  if (k === "j") move(1);
   else if (k === "k") move(-1);
   else if (k === "a" && document.querySelector('[data-decide="approve"]')) decide("approve");
   else if (k === "d" && document.querySelector('[data-decide="deny"]')) decide("deny");
   else if (k === "p") replay();
   else if (k === "r") post("/lab/reset").then(refresh);
-  else if (k === "e") showView($("view-live").hidden ? "live" : "bench");
-  else if (k === "?") $("shortcuts").hidden = !$("shortcuts").hidden;
-  else if (k === "escape") $("shortcuts").hidden = true;
+  else if (k === "e") showView(view === "bench" ? "live" : "bench");
+  else if (k === "?") toggleKeys();
+  else if (k === "escape") { if (!$("shortcuts").hidden) toggleKeys(false); else back(); }
   else if (/^[0-9]$/.test(k)) { const sc = SCENARIOS[(Number(k) + 9) % 10]; if (sc && (!sc.real || document.body.dataset.lab === "docker")) runScenario(sc.id); }
 });
 
-// Re-measure the tab highlight whenever the tab bar changes size (header wrapping, fonts loading).
-new ResizeObserver(placePill).observe(document.querySelector(".views"));
-document.fonts?.ready.then(placePill);
+// One 3D canvas, moved to wherever it is on screen: the Lab health page, or the empty incident pane.
+// One 3D canvas, moved to the slot of the current view: incident replay, live lab, scenario room or benchmark.
+function mount3D() {
+  const L = window.Lab3D; if (!L) return;
+  if (view === "live" && selected && $("lab3d-detail")) L.mount($("lab3d-detail"), "replay");
+  else if (view === "live") L.mount($("lab3d-home"), "live");
+  else if (view === "run") L.mount($("lab3d-run"), "live");
+  else if (view === "lab") L.mount($("lab3d-lab"), "live");
+  else L.mount($("lab3d-bench"), "evidence");
+}
+addEventListener("lab3d-ready", () => { if (lastLab) window.Lab3D.setLab(lastLab); mount3D(); if (lastDetail && view === "live") window.Lab3D.play(lastDetail); });
+
+// Subtle 3D tilt that follows the pointer on cards (desktop pointers only).
+if (!REDUCED && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  document.addEventListener("pointermove", (e) => {
+    const el = e.target.closest?.(".tilt");
+    document.querySelectorAll(".tilting").forEach((x) => { if (x !== el) { x.classList.remove("tilting"); x.style.removeProperty("--rx"); x.style.removeProperty("--ry"); } });
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.classList.add("tilting");
+    el.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - 0.5) * 6}deg`);
+    el.style.setProperty("--rx", `${-((e.clientY - r.top) / r.height - 0.5) * 6}deg`);
+  });
+}
+
+function toggleKeys(open = $("shortcuts").hidden) { $("shortcuts").hidden = !open; $("help").setAttribute("aria-expanded", open); }
+// Phone and tablet: the list and the open incident share one column; Back (or Esc) returns to the list.
+function back() { delete document.body.dataset.sel; history.replaceState(null, "", location.pathname); }
+
+setTheme(currentTheme());
 renderScenarios();
-placePill();
-refresh();
+// /ui/#<incident id> opens that exhibit directly (shareable link).
+if (/^#[0-9a-f-]{8,}$/i.test(location.hash)) select(location.hash.slice(1)); else refresh();
 setInterval(refresh, POLL_MS);
 setInterval(tick, 1000);

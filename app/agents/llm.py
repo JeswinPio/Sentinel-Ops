@@ -44,15 +44,17 @@ def enabled() -> bool:
 
 
 def complete_json(system: str, user: str, *, use_cache: bool = True, retries: int = 4) -> dict:
-    model = get_settings().llm_model or "gemini-3.5-flash-lite"
-    digest = hashlib.sha256(f"{model}\n{system}\n{user}".encode()).hexdigest()
+    model, temperature = get_settings().llm_model or "gemini-3.5-flash-lite", get_settings().llm_temperature
+    # Temperature joins the cache key only when non-zero, so the existing temperature-0 cassette stays valid.
+    key = f"{model}\n{system}\n{user}" + (f"\ntemperature={temperature}" if temperature else "")
+    digest = hashlib.sha256(key.encode()).hexdigest()
     with _lock:
         if use_cache and digest in _load():
             return _load()[digest]
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": user}]}],
-        "generationConfig": {"temperature": 0, "responseMimeType": "application/json"},
+        "generationConfig": {"temperature": temperature,"responseMimeType": "application/json"},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     for attempt in range(retries):

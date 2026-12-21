@@ -36,7 +36,9 @@ def main(url: str) -> int:
         if poison:
             c.post(f"/api/v1/lab/poison/{poison}").raise_for_status()
         r = c.post("/api/v1/alerts", json=alert).raise_for_status().json()
-        if decision and r["status"] == "WAITING_FOR_APPROVAL":
+        for _ in range(3):  # LEDGER=anvil needs 2 different operators; otherwise one approval decides
+            if not decision or r["status"] != "WAITING_FOR_APPROVAL":
+                break
             r = c.post(f"/api/v1/incidents/{r['incident_id']}/{decision}", json={"by": "reviewer"}).raise_for_status().json()
         ok = r["status"] == expected
         failures += not ok

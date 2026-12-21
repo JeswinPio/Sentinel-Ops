@@ -29,12 +29,28 @@ def record_hash(
     return hashlib.sha256(prev_hash.encode() + payload.encode()).hexdigest()
 
 
-def verify_chain(rows: Iterable[Any]) -> dict:
+def verify_chain(rows: Iterable[Any], anchors: Iterable[dict] = ()) -> dict:
     """rows: objects with seq, prev_hash, hash, incident_id, actor, action, details, timestamp, ordered by seq.
 
-    shortcut: deleting the newest rows (tail truncation) is not detectable from the chain alone;
-    anchor the head hash externally (e.g. signed daily checkpoint) if that threat matters.
+    anchors: {"seq", "hash"} heads recorded outside the database. The chain alone cannot show that its newest rows
+    were deleted (tail truncation), or that the whole chain was rebuilt; an anchored head that is missing or
+    different shows both.
     """
+    seen: dict[int, str] = {}
+    result = _walk(rows, seen)
+    if not result["ok"]:
+        return result
+    for a in anchors:
+        if a["seq"] not in seen:
+            return {"ok": False, "checked": result["checked"], "broken_at_seq": a["seq"],
+                    "reason": "anchored row missing (newest rows deleted)"}
+        if seen[a["seq"]] != a["hash"]:
+            return {"ok": False, "checked": result["checked"], "broken_at_seq": a["seq"],
+                    "reason": "anchored row differs (chain rebuilt)"}
+    return result
+
+
+def _walk(rows: Iterable[Any], seen: dict[int, str]) -> dict:
     prev, checked = GENESIS_HASH, 0
     for expected_seq, row in enumerate(rows, start=1):
         if row.seq != expected_seq:
@@ -51,4 +67,5 @@ def verify_chain(rows: Iterable[Any]) -> dict:
         if recomputed != row.hash:
             return {"ok": False, "checked": checked, "broken_at_seq": row.seq, "reason": "record modified"}
         prev, checked = row.hash, checked + 1
+        seen[row.seq] = row.hash
     return {"ok": True, "checked": checked, "broken_at_seq": None, "reason": None}

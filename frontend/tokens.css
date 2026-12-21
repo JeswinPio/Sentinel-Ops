@@ -1,27 +1,65 @@
+/* Evidence locker: every incident is a numbered exhibit with a sealed chain of custody (see DESIGN.md). */
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("fonts/archivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("fonts/archivo-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Archivo Narrow"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/archivo-narrow-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Archivo Narrow"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/archivo-narrow-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 :root {
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
-  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  /* Brand, stated by the user: Onyx Black ground, Electric Indigo, a touch of Tropical Mint, bold white type. */
-  --color-paper: #0b0b0f; --color-paper-2: #13131b; --color-paper-3: #1c1b28;
-  --color-ink: #f6f6fb; --color-ink-2: #c9cad8; --color-muted: #9799ad;
-  --color-rule: #2a2a3b;
-  --color-accent: #6f00ff; --color-accent-ink: #ffffff; --color-focus: #3df5b5;
-  --color-accent-text: #b18bff; --color-accent-soft: #24163f;
-  --color-mint: #3df5b5; --color-mint-soft: #0f2c24;
-  --color-wait: #ffb547; --color-wait-soft: #33260c;
-  --color-bad: #ff7a70; --color-bad-soft: #3a1614;
-  --color-lamp-off: #23222f;
-  --color-white: #ffffff; --color-onyx: #0b0b0f;
-  --font-display: Bahnschrift, "DIN Alternate", "D-DIN", "Segoe UI Variable Display", "Segoe UI", sans-serif; --font-body: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-short: 180ms; --dur-long: 360ms;
+  --font-display: "Archivo", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-tag: "Archivo Narrow", "Arial Narrow", "Archivo", sans-serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --font-code: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --display-weight: 800;
-  --radius-card: 4px; --radius-control: 3px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
-  --shadow-float: 0 16px 40px color-mix(in oklab, var(--color-onyx) 70%, transparent);
-  --tracking-display: 0;
+  --radius: 8px; --radius-sm: 6px; --radius-tag: 4px;
+  --rail-w: 212px;
+  --z-feed: 500; --z-pop: 600;
+
+  /* Light: the evidence room by day. Dark: the same room at night. light-dark() follows color-scheme. */
+  --marker: #ffc400; --marker-ink: #17191e; --seal-ink: #ffd23a;   /* evidence-marker yellow: number tags and the active nav mark only */
+  --ground: light-dark(#f4f2ec, #121418);
+  --surface: light-dark(#ffffff, #1a1d23);
+  --surface-2: light-dark(#faf8f3, #1f2229);
+  --sunk: light-dark(#ebe8df, #0e1013);
+  --ink: light-dark(#17191e, #eef0f4);
+  --ink-2: light-dark(#3f434d, #c5c9d2);
+  --muted: light-dark(#636773, #9ea3ae);
+  --rule: light-dark(#e1ddd2, #2a2e37);
+  --rule-2: light-dark(#cfc9bb, #3a3f4a);
+  --rail: light-dark(#17191e, #0b0c0f);
+  --rail-ink: light-dark(#d3d6dd, #c5c9d2);
+  --rail-hi: light-dark(#2c2f38, #1f2229);
+  --rail-muted: light-dark(#9599a4, #8f94a0);
+  --signed: light-dark(#1d7a57, #3ccf95);
+  --signed-soft: light-dark(#dff2e8, #12301f);
+  --signed-ink: light-dark(#145a40, #86e6be);
+  --waiting: light-dark(#b77400, #ffbf3c);
+  --waiting-soft: light-dark(#fff0c7, #33270b);
+  --waiting-ink: light-dark(#6b4600, #ffd57d);
+  --held: light-dark(#c62f25, #ff6a5e);
+  --held-soft: light-dark(#fde4e1, #3a1714);
+  --held-ink: light-dark(#9a1e16, #ffa49c);
+  --info: light-dark(#2f5bd3, #8aa8ff);
+  --info-soft: light-dark(#e5ecfc, #1b2440);
+  --seal: light-dark(#17191e, #0b0c0f);
+  --focus: light-dark(#2f5bd3, #8aa8ff);
+  --shadow-pop: 0 12px 36px rgb(0 0 0 / 22%);
+  color-scheme: light dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* Living background palette (backdrop.js). Day: paper lit by marker yellow, sea-glass teal and periwinkle.
+   Night: graphite with deep teal, indigo and a low amber. warm = approval waiting, alarm = attack held. */
+:root {
+  --bg-ground: light-dark(#f2eee4, #0d0f13);
+  --bg-a: light-dark(#ffd76a, #4a3c08);
+  --bg-b: light-dark(#86d9c6, #0c5148);
+  --bg-c: light-dark(#b4c1ff, #262c78);
+  --bg-warm: light-dark(#ffb547, #7a4d00);
+  --bg-alarm: light-dark(#ff7a6b, #7d1912);
+  --bg-strength: 1;
+  --glass: color-mix(in oklab, var(--surface) 74%, transparent);
+  --glass-2: color-mix(in oklab, var(--surface-2) 62%, transparent);
 }

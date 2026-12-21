@@ -223,3 +223,7 @@ graphify-out/
 
 # Contract signing private keys (public keys live in contracts/trusted_keys/)
 keys/
+
+# external audit anchors (runtime data)
+audit_anchors.jsonl
+ledger_contract.txt

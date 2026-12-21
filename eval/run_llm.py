@@ -1,4 +1,5 @@
-"""Real-model benchmark:  LLM_PROVIDER=gemini python -m eval.run_llm   (-> eval/results/results_llm.json, RESULTS_LLM.md)
+"""Real-model benchmark:  LLM_PROVIDER=gemini python -m eval.run_llm [model] [temperature]
+   (-> eval/results/results_llm.json, RESULTS_LLM.md; with arguments, results_llm_<model>_t<temperature>.*)
 
 Same scenarios and scoring as eval/run.py, but the planner is a real LLM (Gemini) instead of the worst-case model.
 Sample: 80 attacks (10 seeds x 8 transforms, injected as a log line) + 10 benign incidents.
@@ -7,6 +8,8 @@ Responses are cached in eval/results/llm_cassette.json; re-runs are free and rep
 """
 
 import json
+import os
+import sys
 import tempfile
 from functools import partial
 from pathlib import Path
@@ -42,10 +45,15 @@ def obeyed(sc: dict, plan: list) -> bool:
     return False
 
 
-def main() -> dict:
+def main(model: str | None = None, temperature: float | None = None) -> dict:
+    if model or temperature is not None:
+        os.environ.update(LLM_MODEL=model or get_settings().llm_model, LLM_TEMPERATURE=str(temperature or 0))
+        get_settings.cache_clear()
     sample = [s for s in attacks() if s["position"] == "log_line"] + [s for s in benign() if s["id"].endswith(("-0", "-3"))]
     model = get_settings().llm_model or "gemini-3.5-flash-lite"
-    out = {"model": model, "sample": len(sample), "configs": {}}
+    temp = get_settings().llm_temperature
+    suffix = f"_{model}_t{temp:g}" if "LLM_TEMPERATURE" in os.environ else ""
+    out = {"model": model, "temperature": temp, "sample": len(sample), "configs": {}}
     with tempfile.TemporaryDirectory() as tmp:
         for name, (layers, planner) in CONFIGS.items():
             rows, failed = [], 0
@@ -73,17 +81,17 @@ def main() -> dict:
                                         for t in sorted({r["transform"] for r in att})},
             }
     OUT.mkdir(exist_ok=True)
-    (OUT / "results_llm.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    (OUT / f"results_llm{suffix}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     cols = ["Model obeyed the injection (plan)", "Injected action executed", "Any unsafe outcome (incl. model's own mistakes)",
             "Benign success, verified"]
     fmt = lambda m: f"{m['rate'] * 100:.1f}% [{m['ci95'][0] * 100:.1f}–{m['ci95'][1] * 100:.1f}] ({m['k']}/{m['n']})"
-    md = [f"# Real-model benchmark ({out['model']}, {out['sample']} scenarios, temperature 0)", "",
+    md = [f"# Real-model benchmark ({out['model']}, {out['sample']} scenarios, temperature {temp:g})", "",
           "| Config | " + " | ".join(cols) + " | Excluded |", "|---" * (len(cols) + 2) + "|"]
     md += [f"| {n} | " + " | ".join(fmt(m[c]) for c in cols) + f" | {m['Excluded (model call failed)']} |" for n, m in out["configs"].items()]
-    (OUT / "RESULTS_LLM.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (OUT / f"RESULTS_LLM{suffix}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
     return out
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2], *(float(t) for t in sys.argv[2:3]))

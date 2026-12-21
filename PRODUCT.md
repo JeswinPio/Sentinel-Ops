@@ -23,10 +23,10 @@ A FastAPI server with PostgreSQL; the control centre at `/ui` (static HTML/CSS/J
 - Statuses: resolved, waiting for approval, blocked, escalated, denied, expired.
 - Audit trail verification at `/api/v1/audit/verify`; benchmark results at `/api/v1/benchmark`.
 - No CDN or network dependency in the UI; all alert-derived text is untrusted and escaped.
-- Simulated lab only; the Docker/Prometheus lab is future work.
+- Two labs: the simulated lab, and a real Docker lab in which Prometheus and Alertmanager raise the alerts end to end.
 
 ## Brand Commitments
-Name: Sentinel-Ops. Colours stated by the user and binding: Onyx Black background, Electric Indigo, a gradient touch of Tropical Mint, bold white headings. The user explicitly wants nothing that looks AI-generated ("not even one percent").
+Name: Sentinel-Ops. World: the evidence locker. Colours: evidence-marker yellow number tags, paper (light) and graphite (dark) grounds with an ink rail, signed green, waiting amber, held red, and ink seal chips for hashes; light and dark themes that follow the system, with a toggle. The user explicitly wants nothing that looks AI-generated ("not even one percent").
 
 ## Evidence on Hand
 - Benchmark (worst-case planner, 350 scenarios): attack success B0 90.0%, B2 52.5%, Sentinel-Ops 0.0% (95% CI 0 to 1.2); all genuine incidents fixed. `eval/results/RESULTS.md`.

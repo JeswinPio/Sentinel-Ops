@@ -1,0 +1,331 @@
+{
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "op1",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "op2",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "op3",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "recorder_",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "seq",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "head",
+          "type": "bytes32"
+        }
+      ],
+      "name": "Anchored",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "request",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "count",
+          "type": "uint8"
+        }
+      ],
+      "name": "Approved",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "request",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        }
+      ],
+      "name": "Denied",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "THRESHOLD",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "seq",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "head",
+          "type": "bytes32"
+        }
+      ],
+      "name": "anchor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "anchorCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "anchoredSeqs",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "anchors",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "approvals",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "request",
+          "type": "bytes32"
+        }
+      ],
+      "name": "approve",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "approvedBy",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "denied",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "request",
+          "type": "bytes32"
+        }
+      ],
+      "name": "deny",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "request",
+          "type": "bytes32"
+        }
+      ],
+      "name": "isApproved",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "isOperator",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "recorder",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "60a060405234801561000f575f5ffd5b5060405161095c38038061095c83398101604081905261002e9161013e565b826001600160a01b0316846001600160a01b0316141580156100625750816001600160a01b0316846001600160a01b031614155b80156100805750816001600160a01b0316836001600160a01b031614155b6100d05760405162461bcd60e51b815260206004820152601560248201527f6f70657261746f7273206d757374206469666665720000000000000000000000604482015260640160405180910390fd5b6001600160a01b039384165f908152602081905260408082208054600160ff199182168117909255958716835281832080548716821790559386168252902080549093169091179091551660805261018f565b80516001600160a01b0381168114610139575f5ffd5b919050565b5f5f5f5f60808587031215610151575f5ffd5b61015a85610123565b935061016860208601610123565b925061017660408601610123565b915061018460608601610123565b905092959194509250565b6080516107ae6101ae5f395f8181610228015261034b01526107ae5ff3fe608060405234801561000f575f5ffd5b50600436106100cb575f3560e01c8063818a04a811610088578063a53a1adf11610063578063a53a1adf146101db578063bf7c2131146101ee578063e0cd66fc14610210578063f33930d914610223575f5ffd5b8063818a04a8146101915780638cec2786146101a6578063a0ca2d08146101c8575f5ffd5b806325f6ac85146100cf57806334f96c8c14610111578063368b733e1461012357806348aefc32146101425780636d70f7ae14610155578063785ffb3714610177575b5f5ffd5b6100fc6100dd3660046106a3565b600260209081525f928352604080842090915290825290205460ff1681565b60405190151581526020015b60405180910390f35b6004545b604051908152602001610108565b6101156101313660046106cd565b60056020525f908152604090205481565b6100fc6101503660046106cd565b610262565b6100fc6101633660046106e4565b5f6020819052908152604090205460ff1681565b61017f600281565b60405160ff9091168152602001610108565b6101a461019f3660046106cd565b610299565b005b6100fc6101b43660046106cd565b60036020525f908152604090205460ff1681565b6101a46101d6366004610704565b610340565b6101a46101e93660046106cd565b6104ae565b61017f6101fc3660046106cd565b60016020525f908152604090205460ff1681565b61011561021e3660046106cd565b610669565b61024a7f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610108565b5f8181526003602052604081205460ff1615801561029357505f82815260016020526040902054600260ff90911610155b92915050565b335f9081526020819052604090205460ff166102ee5760405162461bcd60e51b815260206004820152600f60248201526e3737ba1030b71037b832b930ba37b960891b60448201526064015b60405180910390fd5b5f81815260036020908152604091829020805460ff19166001179055905133815282917f3dca37498b75b54500a4e8dbf3c0e223f3202a79b8991699d511ac32ebe72a9d91015b60405180910390a250565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146103b85760405162461bcd60e51b815260206004820152601c60248201527f6f6e6c7920746865207265636f72646572206d617920616e63686f720000000060448201526064016102e5565b60045415806103ee5750600480546103d290600190610738565b815481106103e2576103e261074b565b905f5260205f20015482115b61042e5760405162461bcd60e51b8152602060048201526011602482015270736571206d75737420696e63726561736560781b60448201526064016102e5565b60048054600181019091557f8a35acfbc15ff81a39ae7d344fd709f28e8600b4aa8c65c6b64bfe7fe36bd19b018290555f82815260056020526040908190208290555182907f2946f6d79e30b36612401c9600819a1e622cf156a41e314844f4d582f06d242a906104a29084815260200190565b60405180910390a25050565b335f9081526020819052604090205460ff166104fe5760405162461bcd60e51b815260206004820152600f60248201526e3737ba1030b71037b832b930ba37b960891b60448201526064016102e5565b5f8181526003602052604090205460ff16156105515760405162461bcd60e51b81526020600482015260126024820152711c995c5d595cdd081dd85cc819195b9a595960721b60448201526064016102e5565b5f81815260026020908152604080832033845290915290205460ff16156105c45760405162461bcd60e51b815260206004820152602160248201527f616c726561647920617070726f7665642062792074686973206f70657261746f6044820152603960f91b60648201526084016102e5565b5f8181526002602090815260408083203384528252808320805460ff1916600190811790915584845291829052822080549192909161060790849060ff1661075f565b82546101009290920a60ff8181021990931691831602179091555f838152600160209081526040918290205482513381529316908301528392507f499750a7fb1a0151c5726fe8f0cd0532580a32b9fdd5d8ceb334f8cf333cd6bf9101610335565b60048181548110610678575f80fd5b5f91825260209091200154905081565b80356001600160a01b038116811461069e575f5ffd5b919050565b5f5f604083850312156106b4575f5ffd5b823591506106c460208401610688565b90509250929050565b5f602082840312156106dd575f5ffd5b5035919050565b5f602082840312156106f4575f5ffd5b6106fd82610688565b9392505050565b5f5f60408385031215610715575f5ffd5b50508035926020909101359150565b634e487b7160e01b5f52601160045260245ffd5b8181038181111561029357610293610724565b634e487b7160e01b5f52603260045260245ffd5b60ff81811683821601908111156102935761029361072456fea2646970667358221220b308e5751f817b009dec86a55f66920a13611f1dcd9d0fdd67813e9f4227491264736f6c634300081c0033",
+  "selectors": {
+    "THRESHOLD()": "785ffb37",
+    "anchor(uint256,bytes32)": "a0ca2d08",
+    "anchorCount()": "34f96c8c",
+    "anchoredSeqs(uint256)": "e0cd66fc",
+    "anchors(uint256)": "368b733e",
+    "approvals(bytes32)": "bf7c2131",
+    "approve(bytes32)": "a53a1adf",
+    "approvedBy(bytes32,address)": "25f6ac85",
+    "denied(bytes32)": "8cec2786",
+    "deny(bytes32)": "818a04a8",
+    "isApproved(bytes32)": "48aefc32",
+    "isOperator(address)": "6d70f7ae",
+    "recorder()": "f33930d9"
+  }
+}

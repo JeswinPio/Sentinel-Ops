@@ -10,3 +10,5 @@ asyncpg==0.32.0
 alembic==1.20.1
 cryptography==50.0.2
 pyyaml==6.0.3
+qdrant-client==1.20.0
+langfuse==5.3.0

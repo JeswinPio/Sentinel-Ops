@@ -16,7 +16,9 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_DB_PATH.as_posix()}"
 os.environ["QDRANT_URL"] = "http://127.0.0.1:9"
 os.environ["APP_ENV"] = "test"
 os.environ["LAB_BACKEND"] = "sim"  # tests never touch real containers, whatever the local .env says
+os.environ["LEDGER"] = "off"  # blockchain tests opt in (tests/api/test_ledger.py)
 os.environ["LAB_WEBHOOK_TOKEN"] = "test-webhook-token"
+os.environ["AUDIT_ANCHOR_FILE"] = str(_DB_PATH.with_name("anchors.jsonl"))
 
 from app.database.models import Base  # noqa: E402
 
@@ -31,6 +33,7 @@ def db():
         with sync_engine.begin() as conn:
             for table in reversed(Base.metadata.sorted_tables):
                 conn.execute(table.delete())
+        _DB_PATH.with_name("anchors.jsonl").unlink(missing_ok=True)
 
     clear()
     yield sync_engine

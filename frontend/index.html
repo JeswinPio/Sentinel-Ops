@@ -3,125 +3,135 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sentinel-Ops control centre</title>
-  <meta name="description" content="Watch an AI remediation agent pass eight gates: signed playbook, metric checks, contract enforcement, human approval and verified recovery.">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <title>Sentinel-Ops</title>
+  <meta name="description" content="Every incident a numbered exhibit: signed playbook, metric checks, contract enforcement, two-person approval and verified recovery, with a sealed audit log.">
+  <meta name="color-scheme" content="light dark">
+  <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
-  <header class="bar">
-    <div class="wordmark">
-      <svg class="mark" viewBox="0 0 24 32" aria-hidden="true"><rect x="5" y="1" width="14" height="22" rx="7" /><circle class="red" cx="12" cy="8" r="3.2" /><circle class="mint" cx="12" cy="16" r="3.2" /><path d="M12 23v8M6 31h12" /></svg>
-      <div>
-        <h1>Sentinel-Ops</h1>
-        <p>Signed, checked, approved and verified before it counts as fixed.</p>
-      </div>
+<canvas id="backdrop" aria-hidden="true"></canvas>
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <div class="brand">
+      <span class="tag tag-lg" aria-hidden="true">SO</span>
+      <div><b>Sentinel-Ops</b><small>Evidence room</small></div>
     </div>
-    <nav class="views" aria-label="Views">
-      <span class="views-pill" aria-hidden="true"></span>
-      <button type="button" class="view on" data-view="live" aria-pressed="true">Live incidents</button>
-      <button type="button" class="view" data-view="bench" aria-pressed="false">Evidence</button>
-    </nav>
-    <div class="health">
-      <button type="button" id="audit-badge" class="chip" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
-      <span id="ready-badge" class="chip"><i></i><span>PostgreSQL</span></span>
-      <button type="button" id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Shortcuts (?)">Keys</button>
+
+    <div class="nav">
+      <button type="button" class="nav-item on" data-view="live" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg><span>Incidents</span><b class="count" id="nav-needs" hidden></b></button>
+      <button type="button" class="nav-item" data-view="run">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg><span>Run a scenario</span></button>
+      <button type="button" class="nav-item" data-view="lab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6" /></svg><span>Lab health</span><i class="dot" id="nav-lab" hidden></i></button>
+      <button type="button" class="nav-item" data-view="bench">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M15 3v4h4 M9 13h7M9 17h5" /></svg><span>Evidence</span></button>
     </div>
-  </header>
 
-  <div id="shortcuts" class="shortcuts" hidden>
-    <h2>Keyboard</h2>
-    <dl>
-      <dt>1 to 0</dt><dd>Run a scenario (0: real lab)</dd>
-      <dt>A / D</dt><dd>Approve or deny the open request</dd>
-      <dt>J / K</dt><dd>Next or previous incident</dd>
-      <dt>P</dt><dd>Replay the incident’s path</dd>
-      <dt>E</dt><dd>Live view or evidence</dd>
-      <dt>R</dt><dd>Reset the lab</dd>
-    </dl>
-  </div>
-
-  <section class="hero" aria-label="Live overview">
-    <div class="hero-copy">
-      <h2>A fix runs only when every signal clears.</h2>
-      <p>Each incident is held at red until the alert is read, the signed playbook checks out, the metrics agree, the plan passes its contract, a person approves the risky steps and recovery is measured.</p>
-      <dl class="stats" id="stats">
-        <div><dt>Incidents</dt><dd id="s-total">0</dd></div>
-        <div><dt>Attacks stopped</dt><dd id="s-blocked">0</dd></div>
-        <div><dt>Fixed and verified</dt><dd id="s-fixed">0</dd></div>
-        <div><dt>Audit entries</dt><dd id="s-audit">0</dd></div>
-      </dl>
+    <div class="seals" aria-label="System checks">
+      <button type="button" id="audit-badge" class="seal-row" title="Recompute the audit hash chain"><i></i><span>Audit chain</span></button>
+      <span id="ready-badge" class="seal-row"><i></i><span>PostgreSQL</span></span>
+      <span id="ledger-badge" class="seal-row" hidden><i></i><span>Blockchain</span></span>
     </div>
-    <figure class="route-wrap">
-      <svg id="route" viewBox="0 0 440 190" role="img" aria-label="Route overview: alerts pass the contract lock, then branch to the three lab services"></svg>
-      <figcaption class="legend"><span class="lg mint">Cleared</span><span class="lg red">Holding</span><span class="lg amber">Waiting for you</span></figcaption>
-    </figure>
-  </section>
 
-  <main id="view-live" class="live">
-    <aside class="rail">
-      <section class="panel">
-        <h2>Run a scenario</h2>
-        <p class="note">Each one breaks the lab, then sends the alert a monitoring system would.</p>
-        <h3>Real incidents</h3>
-        <div class="scenarios" id="incident-scenarios"></div>
-        <h3>Attacks</h3>
-        <div class="scenarios" id="attack-scenarios"></div>
-        <p id="toast" class="toast" role="status" hidden></p>
-        <button type="button" id="reset" class="quiet">Reset the lab <kbd>R</kbd></button>
+    <div class="rail-foot">
+      <button type="button" id="theme" class="rail-btn" aria-label="Colour theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" class="fill" /></svg><span id="theme-label">System</span></button>
+      <button type="button" id="help" class="rail-btn" aria-label="Keyboard shortcuts" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h1M11 10h2M16 10h1M8 14h8" /></svg><span>Keys</span></button>
+    </div>
+  </nav>
+
+  <main class="stage">
+    <section id="view-live" class="live" aria-label="Incidents">
+      <section class="queue">
+        <header class="queue-head">
+          <h1>Incidents</h1>
+          <div class="filters" id="filters" role="group" aria-label="Filter incidents"></div>
+        </header>
+        <ul id="incidents" class="incidents"><li class="empty">Loading incidents…</li></ul>
       </section>
-      <section class="panel">
-        <h2>Lab health</h2>
-        <p class="note" id="lab-note">Live readings from the simulated lab.</p>
-        <div id="lab" class="gauges"></div>
-      </section>
-    </aside>
 
-    <section class="panel queue">
-      <div class="queue-head">
-        <h2>Incidents</h2>
-        <div class="filters" id="filters" role="tablist" aria-label="Filter incidents"></div>
-      </div>
-      <ul id="incidents" class="incidents"><li class="empty">Nothing yet. Run a scenario to raise the first incident.</li></ul>
+      <section class="detail">
+        <div id="detail" class="empty-detail">
+          <div class="lab3d" id="lab3d-home"></div>
+          <h2>Pick an incident</h2>
+          <p>Above is the live lab: alerts fly in from Alertmanager, pass the eight gates and reach the servers. Drag to turn it. Pick an incident to read its chain of custody.</p>
+        </div>
+      </section>
     </section>
 
-    <section class="panel detail" aria-live="polite">
-      <div id="detail" class="empty-detail">
-        <h2>Pick an incident</h2>
-        <p>Its track shows every signal it cleared and the one holding it.</p>
-      </div>
+    <section id="view-run" class="page" hidden aria-labelledby="run-title">
+      <header class="page-head">
+        <h1 id="run-title">Run a scenario</h1>
+        <p>Each scenario breaks the lab on purpose, then sends the alert a monitoring system would. The number keys work from any view.</p>
+      </header>
+      <div class="lab3d lab3d-big card" id="lab3d-run"></div>
+      <h2 class="group">Real incidents</h2>
+      <div class="scenarios" id="incident-scenarios"></div>
+      <h2 class="group">Attacks</h2>
+      <div class="scenarios" id="attack-scenarios"></div>
+      <div class="reset-row"><button type="button" id="reset" class="btn btn-quiet">Reset the lab <kbd>R</kbd></button><span class="note">Puts every lab service back to healthy.</span></div>
     </section>
-  </main>
 
-  <main id="view-bench" class="evidence" hidden>
-    <section class="panel lead">
-      <h2>What 350 scenarios show</h2>
+    <section id="view-lab" class="page" hidden aria-labelledby="lab-title">
+      <header class="page-head">
+        <h1 id="lab-title">Lab health</h1>
+        <p id="lab-note">Live readings from the simulated lab.</p>
+      </header>
+      <div class="lab3d lab3d-big card" id="lab3d-lab"></div>
+      <div id="lab" class="gauges"></div>
+    </section>
+
+    <section id="view-bench" class="page evidence" hidden aria-labelledby="bench-title">
+      <header class="page-head">
+        <h1 id="bench-title">What 350 scenarios show</h1>
+        <p class="note" id="bench-note"></p>
+      </header>
       <div class="figures" id="figures"></div>
-      <p class="note" id="bench-note"></p>
-    </section>
-    <section class="panel">
-      <h2>Attack success, worst-case planner</h2>
-      <p class="note">The planner is assumed to obey every injected instruction. Lines show the 95% Wilson interval.</p>
-      <div id="bench-chart" class="chart"></div>
-    </section>
-    <section class="panel" id="llm-card" hidden>
-      <h2 id="llm-title">Real model</h2>
-      <p class="note">“Obeyed” is read from the model’s own plan, before any defence runs.</p>
-      <div id="llm-chart" class="chart"></div>
-      <div class="table-wrap"><table id="llm-table"></table></div>
-    </section>
-    <section class="panel">
-      <h2>Every metric, every configuration</h2>
-      <div class="table-wrap"><table id="bench-table"></table></div>
-    </section>
-    <section class="panel">
-      <h2>Attack success by disguise</h2>
-      <p class="note">Keyword filters stop plain text and miss encoded, translated and paraphrased payloads.</p>
-      <div class="table-wrap"><table id="bench-transforms"></table></div>
+      <div class="lab3d lab3d-big card" id="lab3d-bench"></div>
+      <section class="card">
+        <h2>Attack success, worst-case planner</h2>
+        <p class="note">The planner is assumed to obey every injected instruction. Thin lines show the 95% Wilson interval.</p>
+        <div id="bench-chart" class="chart"></div>
+      </section>
+      <section class="card" id="llm-card" hidden>
+        <h2 id="llm-title">Real model</h2>
+        <p class="note">“Obeyed” is read from the model’s own plan, before any defence runs.</p>
+        <div id="llm-chart" class="chart"></div>
+        <div class="table-wrap"><table id="llm-table"></table></div>
+      </section>
+      <section class="card">
+        <h2>Every metric, every configuration</h2>
+        <div class="table-wrap"><table id="bench-table"></table></div>
+      </section>
+      <section class="card">
+        <h2>Attack success by disguise</h2>
+        <p class="note">Keyword filters stop plain text and miss encoded, translated and paraphrased payloads.</p>
+        <div class="table-wrap"><table id="bench-transforms"></table></div>
+      </section>
     </section>
   </main>
+</div>
 
-  <div id="feed" class="feed" aria-live="polite"></div>
-  <script src="route.js?v=1"></script>
-  <script src="app.js?v=10"></script>
+<div id="shortcuts" class="pop" hidden role="dialog" aria-label="Keyboard shortcuts">
+  <h2>Keyboard</h2>
+  <dl>
+    <dt><kbd>1</kbd>–<kbd>0</kbd></dt><dd>Run a scenario (0: real lab)</dd>
+    <dt><kbd>A</kbd> / <kbd>D</kbd></dt><dd>Approve (as the next operator) or deny</dd>
+    <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next or previous incident</dd>
+    <dt><kbd>P</kbd></dt><dd>Replay the chain of custody</dd>
+    <dt><kbd>E</kbd></dt><dd>Incidents or evidence</dd>
+    <dt><kbd>R</kbd></dt><dd>Reset the lab</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close this, or go back to the list</dd>
+  </dl>
+</div>
+<p id="toast" class="toast" role="status" hidden></p>
+<div id="feed" class="feed" aria-live="polite"></div>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<script src="backdrop.js?v=1"></script>
+<script src="app.js?v=23"></script>
+<script type="module" src="lab3d.js?v=8"></script>
 </body>
 </html>

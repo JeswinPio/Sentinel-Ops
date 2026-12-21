@@ -36,10 +36,16 @@ class AuditRepository:
         await self.session.flush()
         return entry
 
-    async def verify(self) -> dict:
+    async def verify(self, anchors: list[dict] | None = None) -> dict:
         # shortcut: loads the whole chain into memory; page through it once audit_logs passes ~100k rows.
         rows = await self.session.scalars(select(AuditLog).order_by(AuditLog.seq.asc().nulls_first()))
-        return verify_chain(rows)
+        return verify_chain(rows, anchors or [])
+
+    async def head(self) -> dict | None:
+        last = (await self.session.execute(
+            select(AuditLog.seq, AuditLog.hash).where(AuditLog.seq.is_not(None)).order_by(AuditLog.seq.desc()).limit(1)
+        )).first()
+        return {"seq": last.seq, "hash": last.hash} if last else None
 
     async def for_incident(self, incident_id: str) -> list[AuditLog]:
         result = await self.session.execute(

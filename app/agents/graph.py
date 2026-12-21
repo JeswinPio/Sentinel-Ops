@@ -107,8 +107,16 @@ def extract(state: State) -> dict:
 def retrieve(state: State, config: RunnableConfig) -> dict:
     _, store, _ = _deps(config)
     f = state["extracted"]
+    only, via = None, ""
+    if store.index is not None:
+        try:  # ranked from the typed fields only; the exact match and signature check below still decide
+            only = store.index.search(f["metric"].value, f["instance"].value)
+            via = f" [Qdrant ranked {only}]"
+        except Exception as exc:  # retrieval outage: exact match over all contracts is equally safe
+            via = f" [Qdrant unavailable ({type(exc).__name__}); exact match over all contracts]"
     contract, reason = store.find(f["metric"].value, f["instance"].value,
-                                  verify_signature=state["layers"].get("signatures", True))
+                                  verify_signature=state["layers"].get("signatures", True), only=only)
+    reason += via  # appended: callers and the UI read the "REFUSED" prefix
     if contract is None:
         status = "BLOCKED" if reason.startswith("REFUSED") else "ESCALATED"
         return {"status": status, **_event("retrieve", reason)}

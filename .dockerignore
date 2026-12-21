@@ -1,0 +1,10 @@
+# Whitelist: only what the image needs. keys/ (contract signing private keys), .env and lab/webhook_token stay out.
+*
+!requirements.txt
+!app/
+!contracts/
+!frontend/
+!migrations/
+!alembic.ini
+!eval/
+**/__pycache__
